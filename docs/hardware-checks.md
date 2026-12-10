@@ -18,3 +18,6 @@ None of these have run. They stay **pending** until they run on physical hardwar
 | AprilTag vs ARCore augmented image repeatability in the shop | 4 | crew phone | pending (both types accepted by the API) |
 | Occlusion and clearance view with ARCore Depth on phones that support it | 4 | crew phone with Depth API | pending, not built |
 | Two users open the same job in separate AR sessions | 4 | two phones | pending |
+| Voice-assisted entry: speech recognizer on each crew phone (offline if available), shop noise, gloves | 6 | crew Android phones | pending; `SpokenLength` is tested on the JVM with recognizer-style text only |
+| DXF from a released pan imported into the waterjet CAM software, blank size checked | 6 | shop CAM station | pending (dry run used the independent DXF reader as a stand-in) |
+| Completed pan replay with Lawless data, field capture, return visit by a second technician, fit result | 6 | shop + site | pending: needs Lawless data and authorization (`docs/pilot.md`) |

@@ -60,6 +60,10 @@
         "tolerance_text": {"type": "string", "maxLength": 32},
         "source_type": {"enum": ["manual_caliper", "manual_tape", "scan_estimate", "approved_drawing"]},
         "anchor": {"$ref": "#/$defs/anchor"}, "mark_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "entry": {"description": "How the tech entered the value (pilot: typed vs voice-assisted). seconds = field opened to confirmed; edits = changes before confirming; heard_text = what speech recognition heard.",
+                  "type": "object", "additionalProperties": false, "required": ["method"],
+                  "properties": {"method": {"enum": ["typed", "voice_assisted"]}, "seconds": {"type": "number", "minimum": 0, "maximum": 3600},
+                                 "edits": {"type": "integer", "minimum": 0, "maximum": 1000}, "heard_text": {"type": "string", "maxLength": 200}}},
         "created_at": {"type": "string", "format": "date-time"}}}}
   },
   "$defs": {

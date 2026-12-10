@@ -104,7 +104,7 @@
   {
    "step": "retry with the same request key publishes the same release",
    "passed": true,
-   "ms": 543
+   "ms": 437
   },
   {
    "step": "packet files match manifest checksums",
@@ -116,7 +116,7 @@
     ],
     [
      "conveyor-drip-pan-r1.pdf",
-     "9635f002f2f9"
+     "164270980911"
     ],
     [
      "conveyor-drip-pan-r1.step",
@@ -131,7 +131,7 @@
   {
    "step": "PDF drawing present",
    "passed": true,
-   "bytes": 4290
+   "bytes": 4291
   },
   {
    "step": "manifest records recipe, reviewer, measurements, layers",
@@ -174,7 +174,7 @@
   }
  ],
  "timings": {
-  "release_export_roundtrip_ms": 543
+  "release_export_roundtrip_ms": 437
  },
- "ran_at": "2026-12-10T05:48:23+00:00"
+ "ran_at": "2026-12-10T06:15:18+00:00"
 }

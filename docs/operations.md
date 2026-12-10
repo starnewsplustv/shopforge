@@ -49,3 +49,16 @@ Typed commands ("make it 360 mm wide, keep the left edge") are turned into the s
 What is sent to Claude when `anthropic` is on: the command text, the part kind, the ids of features that exist on the part with their current values, which of them are locked, the selected feature id, material, bend recipe id, permitted operation names, units, and the id, label, entered value and verification status of each field measurement on the job. Capture note text is sent only inside `<capture_note>` tags marked as data. Photos, user names, customer names and file bytes are not sent. The request text is stored in `prompt_requests`; the event log records only that a prompt ran.
 
 If the provider errors, times out or returns something that does not validate, the command box shows a rejected proposal with the reason, and nothing is previewed.
+
+## Pilot authorization (milestone 6)
+
+A real job (not synthetic) refuses field captures, releases and Claude prompts with 403 `PILOT_NOT_AUTHORIZED` until a shop lead records Lawless's go-ahead:
+
+```
+curl -X POST -H "Authorization: Bearer <shop-lead token>" -H "Content-Type: application/json" \
+  :8000/api/jobs/<job>/pilot-authorizations \
+  -d '{"authorized_by_name": "<name at Lawless>", "document_ref": "<where the signed letter is>", "scopes": ["capture", "release"], "expires_on": "2027-03-31"}'
+```
+
+Add `external_model` to the scopes only if Lawless agreed that job text may go to Claude. To stop the pilot on a job, revoke: `POST /api/jobs/<job>/pilot-authorizations/<id>/revoke`. Already-synced captures and released packets stay; new ones are refused. The runbook is `docs/pilot.md`.
+

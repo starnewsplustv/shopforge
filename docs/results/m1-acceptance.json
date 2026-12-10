@@ -60,7 +60,7 @@
   {
    "step": "preview: +X edge to X=360, -X datum fixed",
    "passed": true,
-   "rebuild_roundtrip_ms": 160.9,
+   "rebuild_roundtrip_ms": 191.3,
    "dimension_changes": [
     {
      "field": "width_mm",
@@ -335,45 +335,45 @@
    "passed": true,
    "preview_roundtrip_ms": {
     "n": 20,
-    "median": 329.55,
-    "p95": 993.225,
-    "max": 1020.0
+    "median": 346.9,
+    "p95": 831.22,
+    "max": 850.6
    },
    "worker_breakdown_ms_median": {
-    "queue_wait_ms": 1.68,
-    "kernel_and_checks": 87.555,
-    "step": 18.09,
-    "dxf": 15.645,
-    "glb": 97.35,
-    "process_wall": 272.635
+    "queue_wait_ms": 2.165,
+    "kernel_and_checks": 100.12,
+    "step": 18.064999999999998,
+    "dxf": 17.1,
+    "glb": 110.23,
+    "process_wall": 289.91499999999996
    },
    "healthz_during_rebuild_ms": {
-    "n": 17,
-    "max": 8.5,
-    "median": 4.6
+    "n": 14,
+    "max": 16.4,
+    "median": 8.7
    }
   }
  ],
  "performance": {
   "preview_roundtrip_ms": {
    "n": 20,
-   "median": 329.55,
-   "p95": 993.225,
-   "max": 1020.0
+   "median": 346.9,
+   "p95": 831.22,
+   "max": 850.6
   },
   "worker_breakdown_ms_median": {
-   "queue_wait_ms": 1.68,
-   "kernel_and_checks": 87.555,
-   "step": 18.09,
-   "dxf": 15.645,
-   "glb": 97.35,
-   "process_wall": 272.635
+   "queue_wait_ms": 2.165,
+   "kernel_and_checks": 100.12,
+   "step": 18.064999999999998,
+   "dxf": 17.1,
+   "glb": 110.23,
+   "process_wall": 289.91499999999996
   },
   "healthz_during_rebuild_ms": {
-   "n": 17,
-   "max": 8.5,
-   "median": 4.6
+   "n": 14,
+   "max": 16.4,
+   "median": 8.7
   }
  },
- "ran_at": "2026-12-10T05:47:58+00:00"
+ "ran_at": "2026-12-10T06:14:49+00:00"
 }

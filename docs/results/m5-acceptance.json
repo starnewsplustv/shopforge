@@ -1,10 +1,10 @@
 {
   "milestone": 5,
-  "ran_at": "2026-12-10T05:42:14+00:00",
+  "ran_at": "2026-12-10T06:16:50+00:00",
   "base": "http://127.0.0.1:8000",
   "provider": "deterministic",
-  "prompt_ms_median": 8.9,
-  "prompt_ms_max": 17.3,
+  "prompt_ms_median": 10.2,
+  "prompt_ms_max": 15.0,
   "environment": "cloud container; deterministic provider; the Claude provider was not called (no key here) and is covered by a fake-client contract test",
   "passed": 23,
   "total": 23,

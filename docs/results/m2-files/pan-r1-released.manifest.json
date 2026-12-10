@@ -98,11 +98,11 @@
    "sha256": "f976fc88f211926305befb3a3c00eb91897b9fdd081759d0fb2dea40d3311f38"
   },
   {
-   "bytes": 4290,
+   "bytes": 4291,
    "kind": "pdf",
    "media_type": "application/pdf",
    "name": "conveyor-drip-pan-r1.pdf",
-   "sha256": "9635f002f2f91d528b5669fcd99c1b57614b93785c346a5a4c3bf4171fe013e5"
+   "sha256": "164270980911257368225b44c7a5ba5417ea1e8ac2d8798a2f008c0fbc2d952a"
   },
   {
    "bytes": 103527,
@@ -133,7 +133,7 @@
   "setback_mm": 4
  },
  "frame": "right-handed-z-up, part datum at origin",
- "job_id": "923a24d7-a49e-40e1-ae03-8b1101adb50d",
+ "job_id": "299e570a-15c2-4730-b156-4f9a2ce73921",
  "measurements": [
   {
    "entered_text": "40",
@@ -176,16 +176,16 @@
    "verification_status": "verified"
   }
  ],
- "release_id": "ada23b0d-c20f-4537-8d2d-6272e34423a5",
+ "release_id": "c3d82f35-739b-402d-ae62-4816f3f760a1",
  "review": {
-  "at": "2026-12-10T05:48:19.118926+00:00",
-  "binding_sha256": "e032c7d77dda1aa0b62bfb04489e3e5c7bf2111c8d16bd07aea929afdd29f3d3",
-  "id": "ca831464-cc33-41dc-82bd-30d7577bed32",
+  "at": "2026-12-10T06:15:13.780358+00:00",
+  "binding_sha256": "f163264b2026807434bdffb516d1568427c80378e01e866fc5102232132d66fa",
+  "id": "344b49af-e99c-45e5-8692-06f375c1c7dc",
   "reviewer": "shop-lead"
  },
  "revision": {
   "definition_sha256": "5bc6b82f914fc1513db5367256eec4a019e46524c6cca76dde42d37a3f699678",
-  "id": "d6b3b339-a304-410d-b24a-fd4a57629599",
+  "id": "7064d8d5-4712-42f4-bffe-e7e92426fedd",
   "number": 1
  },
  "schema": "shopforge.release_manifest/1",

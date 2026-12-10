@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 from . import db
 from .auth import current_user, require_role
 from .main import _event, _revision_out, _uuid
+from .pilot_gate import require_pilot_scope
 from .prompt_provider import ProviderError, propose, provider_name
 
 router = APIRouter()
@@ -28,6 +29,8 @@ def _gather(job_id: str, body: dict, user: dict):
         raise HTTPException(422, {"code": "MISSING_FIELD", "message": "text (1-1000 characters) is required"})
     with db.pool().connection() as conn:
         require_role(conn, jid, user, "draft")
+        if provider_name() not in ("off", "deterministic"):
+            require_pilot_scope(conn, jid, "external_model")
         job = conn.execute("SELECT current_revision_id FROM jobs WHERE id=%s", (jid,)).fetchone()
         base = conn.execute("SELECT * FROM revisions WHERE id=%s AND job_id=%s", (_uuid(str(body.get("base_revision_id"))), jid)).fetchone()
         if not base:

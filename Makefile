@@ -1,7 +1,7 @@
 # ShopForge developer commands. See README.md.
 PY := .venv/bin/python
 
-.PHONY: setup up test test-py test-web test-android e2e demo demo-m3 demo-m4 demo-m5 db
+.PHONY: setup up test test-py test-web test-android e2e demo demo-m3 demo-m4 demo-m5 demo-m6-dryrun db
 
 setup:            ## create the venv and install pinned deps
 	uv venv -p 3.12 .venv
@@ -34,6 +34,9 @@ demo:             ## needs a fresh stack; writes docs/results/m1-acceptance.json
 
 demo-m3:          ## needs a fresh stack and the replay jar; writes docs/results/m3-acceptance.json
 	$(PY) scripts/demo_m3.py
+
+demo-m6-dryrun:   ## needs a fresh stack and the replay jar; writes docs/results/m6-dryrun-report.{json,md}
+	$(PY) scripts/demo_m6_dryrun.py
 
 demo-m5:          ## needs a fresh stack and the replay jar; writes docs/results/m5-acceptance.json
 	$(PY) scripts/demo_m5.py

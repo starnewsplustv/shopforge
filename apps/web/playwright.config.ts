@@ -5,6 +5,9 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 120_000,
   reporter: [["list"]],
+  // specs share one live stack and edit the same seeded jobs, so they must not run in parallel
+  workers: 1,
+  fullyParallel: false,
   use: {
     baseURL: process.env.SHOPFORGE_BASE_URL ?? "http://127.0.0.1:8000",
     acceptDownloads: true,

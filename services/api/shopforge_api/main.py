@@ -21,6 +21,7 @@ from shopforge_contracts.storage import LocalObjectStore
 from . import db
 from .auth import current_user, require_role, sign_download, verify_download
 from .config import OBJECT_ROOT, WEB_DIST
+from .pilot_gate import require_pilot_scope
 
 log = logging.getLogger("shopforge.api")
 FILE_KINDS = {"step", "dxf", "glb", "selection_map"}
@@ -405,6 +406,7 @@ def create_release(revision_id: str, body: dict = Body(...), user=Depends(curren
         if not rev:
             raise HTTPException(404, {"code": "NOT_FOUND", "message": "revision not found"})
         require_role(conn, rev["job_id"], user, "release")
+        require_pilot_scope(conn, rev["job_id"], "release")
         with conn.transaction():
             conn.execute("SELECT id FROM jobs WHERE id=%s FOR UPDATE", (rev["job_id"],))
             existing = conn.execute("SELECT * FROM releases WHERE job_id=%s AND request_key=%s", (rev["job_id"], key)).fetchone()
@@ -465,10 +467,12 @@ from .captures import router as _capture_router  # noqa: E402  (needs the helper
 
 from .ar import router as _ar_router  # noqa: E402
 from .prompts import router as _prompt_router  # noqa: E402
+from .pilot import router as _pilot_router  # noqa: E402
 
 app.include_router(_capture_router)
 app.include_router(_ar_router)
 app.include_router(_prompt_router)
+app.include_router(_pilot_router)
 
 if WEB_DIST.is_dir():
     app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")

@@ -1,6 +1,6 @@
 {
   "milestone": 3,
-  "ran_at": "2026-12-10T05:46:47+00:00",
+  "ran_at": "2026-12-10T06:15:46+00:00",
   "base": "http://127.0.0.1:8000",
   "environment": "cloud container; phone steps run the Kotlin field core on the JVM (replay), not a physical Android device",
   "passed": 21,
@@ -43,7 +43,7 @@
         "notes": 2,
         "measurements": 3,
         "integrity_problems": [],
-        "manifest_sha256": "900a038b31434df739c571b9760244123236a9c2bd28d969438ac75316bacb26"
+        "manifest_sha256": "f99f7c32a86e346fc0a4244c1fdbc7a9afdd59b6b4ac56a9a0f8e33bc2c2855d"
       }
     },
     {
@@ -89,7 +89,7 @@
         "put_requests": 1,
         "still_pending": 0
       },
-      "ms": 851
+      "ms": 892
     },
     {
       "step": "another sync is a no-op",

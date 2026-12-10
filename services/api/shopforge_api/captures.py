@@ -25,6 +25,7 @@ from shopforge_contracts.media import jpeg_metadata, sniff_ok
 from . import db
 from .auth import current_user, require_role, sign_download
 from .main import _event, _uuid, store
+from .pilot_gate import require_pilot_scope
 
 router = APIRouter()
 MAX_BLOB_BYTES = 50 * 1024 * 1024
@@ -49,6 +50,7 @@ def create_capture(job_id: str, body: dict = Body(...), user=Depends(current_use
     jid = _uuid(job_id)
     with db.pool().connection() as conn:
         require_role(conn, jid, user, "capture")
+        require_pilot_scope(conn, jid, "capture")
         problems = capture_problems(body)
         if problems:
             raise HTTPException(422, {"code": "INVALID_CAPTURE", "errors": problems})
@@ -145,11 +147,14 @@ def finalize_capture(capture_id: str, user=Depends(current_user)):
             for x in normalized_measurements(m):
                 evidence = [{"capture_id": str(cap["id"]), "anchor": x.get("anchor"), "mark_ids": x.get("mark_ids", [])}]
                 r = conn.execute("""INSERT INTO measurements (id, job_id, label, entered_text, entered_unit, normalized_mm, tolerance_mm, tolerance_text,
-                                      source_type, verification_status, evidence, author, capture_id, anchor, mark_ids)
-                                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'unverified',%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING id""",
+                                      source_type, verification_status, evidence, author, capture_id, anchor, mark_ids,
+                                      entry_method, entry_seconds, entry_edits, heard_text)
+                                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'unverified',%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING id""",
                                  (x["measurement_id"], cap["job_id"], x["label"], x["entered_text"], x["entered_unit"], x["normalized_mm"],
                                   x["tolerance_mm"], x.get("tolerance_text"), x["source_type"], Jsonb(evidence), cap["created_by"], cap["id"],
-                                  Jsonb(x.get("anchor")), x.get("mark_ids", []))).fetchone()
+                                  Jsonb(x.get("anchor")), x.get("mark_ids", []), (x.get("entry") or {}).get("method"),
+                                  (x.get("entry") or {}).get("seconds"), (x.get("entry") or {}).get("edits"),
+                                  (x.get("entry") or {}).get("heard_text"))).fetchone()
                 if r is None:
                     raise HTTPException(409, {"code": "MEASUREMENT_ID_TAKEN", "message": f"measurement {x['measurement_id']} already exists on this job"})
                 n += 1

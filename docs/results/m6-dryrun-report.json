@@ -1,0 +1,227 @@
+{
+  "kind": "SYNTHETIC DRY RUN",
+  "ran_at": "2026-12-10T06:17:19+00:00",
+  "passed": 10,
+  "total": 10,
+  "steps": [
+    {
+      "step": "real job: capture refused until a pilot authorization is recorded",
+      "passed": true
+    },
+    {
+      "step": "field capture synced from the phone core",
+      "passed": true,
+      "measurements": 3
+    },
+    {
+      "step": "shop lead verified every field value",
+      "passed": true
+    },
+    {
+      "step": "pan packet released",
+      "passed": true,
+      "revision": 1,
+      "seconds_since_capture": 2.0
+    },
+    {
+      "step": "drawing and cut-import checks recorded against the released packet",
+      "passed": true,
+      "blank": [
+        493.048,
+        343.048
+      ]
+    },
+    {
+      "step": "second technician (did not capture) loads the released revision and verifies the overlay unaided",
+      "passed": true,
+      "tech2_max_mm": 2.68
+    },
+    {
+      "step": "fit result recorded",
+      "passed": true
+    },
+    {
+      "step": "report: every pilot criterion is exercised; only the Lawless authorization stays open (synthetic)",
+      "passed": true,
+      "open": [
+        "Lawless authorization on file (capture and release)"
+      ]
+    },
+    {
+      "step": "report: typed and voice-assisted entry compared",
+      "passed": true
+    },
+    {
+      "step": "report: measure-to-packet time measured",
+      "passed": true,
+      "minutes": 0.0
+    }
+  ],
+  "report": {
+    "job": {
+      "id": "22b0afb8-b59b-419f-b297-d9ba3bbac0d8",
+      "asset_label": "SYNTHETIC conveyor drip pan",
+      "is_synthetic": true,
+      "kind": "SYNTHETIC DRY RUN"
+    },
+    "authorizations": [],
+    "active_scopes": [],
+    "timeline": {
+      "first_capture_started": "2026-12-10T06:17:16.142627+00:00",
+      "first_capture_synced": "2026-12-10T06:17:16.360321+00:00",
+      "first_review": "2026-12-10T06:17:16.746149+00:00",
+      "first_packet_published": "2026-12-10T06:17:17.156781+00:00",
+      "first_packet_revision": 1,
+      "measure_to_packet_minutes": 0.0
+    },
+    "entry_comparison": {
+      "typed": {
+        "values": 2,
+        "median_seconds": 15.5,
+        "median_edits_before_confirm": 0.0,
+        "verified": 2,
+        "rejected_by_shop_lead": 0,
+        "unverified": 0
+      },
+      "voice_assisted": {
+        "values": 1,
+        "median_seconds": 9.5,
+        "median_edits_before_confirm": 1,
+        "verified": 1,
+        "rejected_by_shop_lead": 0,
+        "unverified": 0
+      }
+    },
+    "ar": {
+      "checks": 2,
+      "by_user": {
+        "tech": {
+          "checks": 1,
+          "verified": 1,
+          "unverified": 0,
+          "manual": 0,
+          "captured_this_job": true,
+          "devices": [
+            "replay (simulated sightings)"
+          ],
+          "median_worst_error_mm": 5.596,
+          "median_time_to_acquire_ms": 465.804
+        },
+        "tech2": {
+          "checks": 1,
+          "verified": 1,
+          "unverified": 0,
+          "manual": 0,
+          "captured_this_job": false,
+          "devices": [
+            "replay (simulated sightings)"
+          ],
+          "median_worst_error_mm": 2.68,
+          "median_time_to_acquire_ms": 392.094
+        }
+      },
+      "second_technician_verified": [
+        "tech2"
+      ],
+      "failed_or_unverified": []
+    },
+    "release_checks": [
+      {
+        "release_id": "705cfae1-f755-4470-8330-6d7838e36c60",
+        "kind": "drawing_verified",
+        "result": "pass",
+        "tool": null,
+        "measured": [],
+        "notes": "SYNTHETIC dry run",
+        "checked_by": "shop-lead",
+        "at": "2026-12-10T06:17:17.306929+00:00"
+      },
+      {
+        "release_id": "705cfae1-f755-4470-8330-6d7838e36c60",
+        "kind": "cut_import",
+        "result": "pass",
+        "tool": "independent DXF reader (stand-in; waterjet CAM not available)",
+        "measured": [
+          {
+            "label": "blank X (from DXF)",
+            "diff_mm": 0.0,
+            "expected_mm": 493.048,
+            "measured_mm": 493.048
+          },
+          {
+            "label": "blank Y (from DXF)",
+            "diff_mm": 0.0,
+            "expected_mm": 343.048,
+            "measured_mm": 343.048
+          }
+        ],
+        "notes": "$INSUNITS=4, 4 holes, 0 duplicate circles",
+        "checked_by": "shop-lead",
+        "at": "2026-12-10T06:17:17.311617+00:00"
+      }
+    ],
+    "fit_corrections": [
+      {
+        "release_id": "705cfae1-f755-4470-8330-6d7838e36c60",
+        "action": "none",
+        "feature_id": null,
+        "delta_mm": null,
+        "notes": "SYNTHETIC dry run: no physical install",
+        "reported_by": "tech2",
+        "at": "2026-12-10T06:17:19.157812+00:00"
+      }
+    ],
+    "criteria": [
+      {
+        "item": "Lawless authorization on file (capture and release)",
+        "met": false,
+        "evidence": "synthetic dry run: no real data"
+      },
+      {
+        "item": "Field capture synced",
+        "met": true,
+        "evidence": "1 finalized"
+      },
+      {
+        "item": "Field measurements verified by the shop lead",
+        "met": true,
+        "evidence": "3/3 verified"
+      },
+      {
+        "item": "Pan packet released",
+        "met": true,
+        "evidence": "r1"
+      },
+      {
+        "item": "Shop lead verified the drawing",
+        "met": true,
+        "evidence": null
+      },
+      {
+        "item": "DXF imported into the cutting software",
+        "met": true,
+        "evidence": "independent DXF reader (stand-in; waterjet CAM not available)"
+      },
+      {
+        "item": "Typed and voice-assisted entry both used",
+        "met": true,
+        "evidence": "typed, voice_assisted"
+      },
+      {
+        "item": "Second technician verified the overlay",
+        "met": true,
+        "evidence": "tech2"
+      },
+      {
+        "item": "Fit result recorded (corrections or a clean fit)",
+        "met": true,
+        "evidence": "1 recorded"
+      },
+      {
+        "item": "Measure-to-packet time measured",
+        "met": true,
+        "evidence": "0.0 min"
+      }
+    ]
+  }
+}

@@ -15,7 +15,12 @@ import androidx.work.*
 import com.lawless.shopforge.core.CaptureStore
 import com.lawless.shopforge.core.HttpTransport
 import com.lawless.shopforge.core.SyncEngine
+import com.lawless.shopforge.core.SpokenLength
 import com.lawless.shopforge.core.Units
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.serialization.json.*
 import java.io.File
 import java.time.Instant
@@ -40,6 +45,18 @@ fun CaptureScreen(store: CaptureStore) {
     var entered by remember { mutableStateOf("") }
     var unit by remember { mutableStateOf("in") }
     var message by remember { mutableStateOf("") }
+    // pilot: how each value was entered (typed vs voice-assisted), how long it took and how often it was changed
+    var method by remember { mutableStateOf("typed") }
+    var heard by remember { mutableStateOf<String?>(null) }
+    var openedAt by remember { mutableStateOf<Long?>(null) }
+    var edits by remember { mutableStateOf(0) }
+    val listen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val said = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return@rememberLauncherForActivityResult
+        val h = SpokenLength.parse(said)
+        heard = said; method = "voice_assisted"; if (openedAt == null) openedAt = System.nanoTime()
+        if (h == null) message = "Heard \"$said\". Couldn't read one length; type it or try again."
+        else { if (entered.isNotBlank()) edits++; entered = h.enteredText; h.unit?.let { unit = it } ?: run { message = "Which unit? Tap in or mm." } }
+    }
     val preview = runCatching { if (entered.isBlank()) null else Units.toMm(entered, unit) }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Queued for upload: ${store.pending().size}")
@@ -55,7 +72,12 @@ fun CaptureScreen(store: CaptureStore) {
             // Photo: CameraX ImageCapture -> JPEG bytes -> store.addPhoto (strips EXIF before writing). Omitted here.
             OutlinedTextField(label, { label = it }, label = { Text("What did you measure?") })
             Row {
-                OutlinedTextField(entered, { entered = it }, label = { Text("Value (e.g. 12-5/8)") }, modifier = Modifier.weight(1f))
+                OutlinedTextField(entered, { if (openedAt == null) openedAt = System.nanoTime(); if (entered.isNotBlank()) edits++; entered = it },
+                    label = { Text("Value (e.g. 12-5/8)") }, modifier = Modifier.weight(1f))
+                IconButton(onClick = {
+                    listen.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true))
+                }) { Text("🎤") }
                 listOf("in", "mm").forEach { u -> FilterChip(unit == u, { unit = u }, { Text(u) }) }
             }
             Text(preview?.getOrNull()?.let { "= %.3f mm".format(it) } ?: if (entered.isBlank()) "" else "Can't read that length")
@@ -63,8 +85,13 @@ fun CaptureScreen(store: CaptureStore) {
                 store.addMeasurement(captureId!!, buildJsonObject {
                     put("measurement_id", UUID.randomUUID().toString()); put("label", label); put("entered_text", entered)
                     put("entered_unit", unit); put("source_type", "manual_tape"); put("created_at", Instant.now().toString())
+                    putJsonObject("entry") {
+                        put("method", method); put("edits", edits)
+                        openedAt?.let { put("seconds", (System.nanoTime() - it) / 1e9) }
+                        heard?.let { put("heard_text", it.take(200)) }
+                    }
                 })
-                message = "Saved on the phone"; label = ""; entered = ""
+                message = "Saved on the phone"; label = ""; entered = ""; method = "typed"; heard = null; openedAt = null; edits = 0
             }, enabled = preview?.isSuccess == true && label.isNotBlank()) { Text("Save measurement") }
             Button(onClick = { store.seal(captureId!!); captureId = null; message = "Done. Uploads when online." }) { Text("Done") }
         }

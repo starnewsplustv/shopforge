@@ -55,3 +55,8 @@ button.mini { padding: 2px 6px; font-size: 11px; margin: 2px 2px 0 0; }
 .proposal { margin-top: 6px; padding: 6px 8px; border-radius: 4px; background: #f4f6fa; font-size: 13px; }
 .proposal.rejected { background: #fdecea; } .proposal ul { margin: 4px 0; padding-left: 18px; }
 .warn { color: #8a5a00; font-size: 12px; }
+
+.criteria { list-style: none; padding: 0; margin: 6px 0; }
+.criteria li { padding: 2px 0; }
+.criteria li.met { color: #1d6b2f; }
+.criteria li.open { color: #555; }

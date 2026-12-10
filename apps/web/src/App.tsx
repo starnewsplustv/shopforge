@@ -4,6 +4,7 @@ import { api, getToken, HttpError, setToken, waitForPreview, waitForRelease, typ
 import FlatView from "./FlatView";
 import { EvidencePanel } from "./EvidencePanel";
 import { AlignmentPanel } from "./AlignmentPanel";
+import { PilotPanel } from "./PilotPanel";
 import { PromptBox } from "./PromptBox";
 import { operationErrors } from "./contracts";
 import { fmtMm, toMm } from "./units";
@@ -338,6 +339,8 @@ export default function App() {
               )}
             </div>
           )}
+          {jobId && job && <PilotPanel key={`pi:${jobId}:${token}:${job.revisions.length}:${job.releases.length}`} jobId={jobId}
+            releaseId={currentRelease?.id ?? null} canRelease={canRelease} canCapture={job.your_roles.includes("capture")} />}
           {jobId && job && <AlignmentPanel key={`al:${jobId}:${token}:${job.revisions.length}`} jobId={jobId} />}
           {jobId && job && <EvidencePanel key={`${jobId}:${token}`} jobId={jobId} canVerify={canRelease} onChanged={() => loadJob(jobId)} />}
           {rev && (

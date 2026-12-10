@@ -58,3 +58,11 @@
 44. **Claude provider.** Structured JSON output against a flattened schema, unflattened and validated server-side. It receives only relevant feature ids, permitted ops, units, constraints and measurement values. A refusal, truncation or invalid output becomes `rejected`.
 45. **Notes stay data.** Capture notes are never parsed for commands by the offline parser and are passed to Claude only as tagged data. Words like release, approve, publish, delete or unlock in a command are rejected; release is never an operation.
 46. **Stale base.** A prompt names the revision it was written against; if the draft has moved, the API answers 409 `STALE_BASE` and the box asks the user to re-run on the current draft.
+
+# Decisions (milestone 6 prep)
+
+47. **Real jobs are gated.** A job with `is_synthetic = false` accepts captures, releases and external-model prompts only while an unrevoked, unexpired pilot authorization covers that scope (`capture`, `release`, `external_model`). Synthetic demo jobs are not gated. Only the release role records or revokes one. The offline parser needs no scope because no data leaves the server.
+48. **Entry method is evidence.** Each field measurement may carry how it was entered (typed or voice-assisted), seconds to confirm, edits before confirming, and what speech recognition heard. Voice never saves a value on its own: the phone shows the parsed length and the tech confirms it.
+49. **Spoken lengths** are parsed on the phone by `SpokenLength` (Kotlin core) into the same text and unit a tech would type, then checked by the shared unit parser. No unit heard means the app asks; mixed units or extra words mean it refuses.
+50. **Pilot evidence is recorded, not inferred.** Drawing check, cut-software import and first article are release checks on a published packet (release role). Fit results, including a clean fit, are recorded per release by the capture or release role.
+51. **The pilot report only reads.** It computes measure-to-packet time, typed vs voice stats, second-technician AR results and the criteria list from what the other routes recorded. On a synthetic job it says SYNTHETIC DRY RUN and the authorization line can never be ticked.

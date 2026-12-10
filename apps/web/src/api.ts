@@ -48,6 +48,13 @@ export type EvMeasurement = Measurement & { capture_id: string | null; anchor: A
   verified_by: string | null; verified_at: string | null; verification_note: string | null; used_in_revision: boolean; author: string };
 export type Evidence = { job_id: string; your_roles: string[]; captures: EvCapture[]; captures_in_progress: number; measurements: EvMeasurement[] };
 
+export type EntryStats = { values: number; median_seconds: number | null; median_edits_before_confirm: number | null;
+  verified: number; rejected_by_shop_lead: number; unverified: number };
+export type PilotReport = { job: { kind: string; is_synthetic: boolean; asset_label: string }; active_scopes: string[];
+  timeline: { measure_to_packet_minutes: number | null; first_packet_revision: number | null };
+  entry_comparison: Record<string, EntryStats>; criteria: { item: string; met: boolean; evidence: string | null }[];
+  fit_corrections: { action: string; feature_id: string | null; delta_mm: number | null; notes: string | null; reported_by: string }[];
+  release_checks: { kind: string; result: string; tool: string | null; checked_by: string }[] };
 export type AlignmentCheck = { id: string; revision_number: number; device_id: string; device_model: string; user_id: string; mode: string;
   tracking: string; sightings: number; drift_mm: number; residuals: { reference_id: string; error_mm: number }[]; status: "VERIFIED" | "UNVERIFIED" | "MANUAL";
   reasons: string[]; observed_at: string; max_error_mm: number | null; marker_id: string; marker_version: number; time_to_acquire_ms: number | null };
@@ -94,6 +101,11 @@ export const api = {
   evidence: (jobId: string) => call<Evidence>("GET", `/jobs/${jobId}/evidence`),
   verifyMeasurement: (jobId: string, mid: string, status: "verified" | "rejected", note = "") =>
     call<{ verification_status: string }>("POST", `/jobs/${jobId}/measurements/${encodeURIComponent(mid)}/verification`, { status, note }),
+  pilotReport: (jobId: string) => call<PilotReport>("GET", `/jobs/${jobId}/pilot-report`),
+  releaseCheck: (releaseId: string, body: { kind: string; result: "pass" | "fail"; tool?: string; notes?: string }) =>
+    call<{ check_id: string }>("POST", `/releases/${releaseId}/checks`, body),
+  fitCorrection: (jobId: string, body: { release_id: string; action: string; feature_id?: string; delta_mm?: number; notes?: string }) =>
+    call<{ id: string }>("POST", `/jobs/${jobId}/fit-corrections`, body),
   alignmentChecks: (jobId: string) => call<{ checks: AlignmentCheck[]; markers: JobMarker[] }>("GET", `/jobs/${jobId}/alignment-checks`),
   previewFile: (previewId: string, kind: string) =>
     call<{ url: string; filename: string; sha256: string }>("GET", `/previews/${previewId}/files/${kind}`),

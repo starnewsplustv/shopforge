@@ -14,7 +14,7 @@ from .auth import token_hash
 from .config import DATABASE_URL, REPO_ROOT
 from .main import create_job
 
-DEV_USERS = [("shop-lead", "Synthetic shop lead"), ("fabricator", "Synthetic fabricator"), ("tech", "Synthetic field tech"), ("outsider", "Not on the job")]
+DEV_USERS = [("shop-lead", "Synthetic shop lead"), ("fabricator", "Synthetic fabricator"), ("tech", "Synthetic field tech"), ("tech2", "Synthetic second field tech"), ("outsider", "Not on the job")]
 FIXTURES = REPO_ROOT / "fixtures"
 JOBS = [("plate_300x140", "SYNTHETIC conveyor pan mounting plate"), ("pan_400x250", "SYNTHETIC conveyor drip pan")]
 ASSET_LABEL = JOBS[0][1]
@@ -43,7 +43,8 @@ def seed(dsn: str = DATABASE_URL, jobs: list[str] | None = None) -> str:
                 "shop_id": "demo-shop", "site_id": "demo-site", "asset_label": label, "is_synthetic": True,
                 "part_definition": json.loads((d / "part_definition.json").read_text()),
                 "measurements": json.loads((d / "measurements.json").read_text()),
-                "members": [{"user_id": "fabricator", "roles": ["view", "draft"]}, {"user_id": "tech", "roles": ["view", "capture"]}],
+                "members": [{"user_id": "fabricator", "roles": ["view", "draft"]}, {"user_id": "tech", "roles": ["view", "capture"]},
+                            {"user_id": "tech2", "roles": ["view", "capture"]}],
             })
             ids.append(job_id)
     return ids[0]

@@ -73,7 +73,13 @@
       "mark_ids": [
         "mk.holeA",
         "mk.holeB"
-      ]
+      ],
+      "entry": {
+        "method": "voice_assisted",
+        "seconds": 9.5,
+        "edits": 1,
+        "heard_text": "twelve and five eighths inch"
+      }
     },
     {
       "measurement_id": "m.holeA.dia",
@@ -88,7 +94,12 @@
       },
       "mark_ids": [
         "mk.holeA"
-      ]
+      ],
+      "entry": {
+        "method": "typed",
+        "seconds": 15.0,
+        "edits": 0
+      }
     },
     {
       "measurement_id": "m.clearance",
@@ -103,7 +114,12 @@
       },
       "mark_ids": [
         "mk.frame"
-      ]
+      ],
+      "entry": {
+        "method": "typed",
+        "seconds": 16.0,
+        "edits": 0
+      }
     }
   ],
   "notes": [
