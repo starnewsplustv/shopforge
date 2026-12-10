@@ -28,3 +28,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .preview.succeeded { border-color: #9fd3b2; }
 .errors { color: #a02622; padding-left: 18px; }
 .evidence { margin-top: 6px; font-size: 12px; }
+.state { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #e2e6ec; text-transform: uppercase; }
+.state.reviewed { background: #fff3cd; } .state.released { background: #d4f0de; } .state.superseded { background: #eee; color: #777; }
+header select.job { flex: 1; max-width: 420px; }
+.flat { margin-top: 6px; }

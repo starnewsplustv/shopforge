@@ -2,7 +2,7 @@
 
 Private fabrication workspace for Lawless Welding & Fabrications. A field tech captures a machine and its critical dimensions, the shop edits a real CAD model in the browser against locked dimensions, and releases a revisioned shop packet that the field crew can align in AR.
 
-**Status: milestone 1 (browser-to-cut vertical slice) on synthetic data.** All jobs here are synthetic. Nothing is a released cut packet yet: exports are labelled `draft`.
+**Status: milestones 1 (plate browser-to-cut slice) and 2 (formed pan, review, released shop packet) on synthetic data.** All jobs here are synthetic; synthetic releases are marked as such and stay in demo jobs.
 
 ## Launch
 
@@ -25,6 +25,7 @@ Docker Compose for the pilot server: `docker compose -f deploy/docker-compose.ym
 | `make test-web` | TypeScript typecheck, golden unit/operation fixtures through the TS decoders | Node |
 | `make e2e` | real browser: select a hole, numeric edit, apply, reload, download STEP+DXF, verify them independently, 270 mm rejection, inch entry, edit conflict | fresh stack (`SHOPFORGE_RESET=1 scripts/up.sh`) and Chrome |
 | `make demo` | milestone 1 acceptance demo over HTTP, writes `docs/results/m1-acceptance.json` | fresh stack |
+| `.venv/bin/python scripts/demo_m2.py` | milestone 2 acceptance demo (pan, review, failed export, release, recipe change) | fresh stack with `SHOPFORGE_ALLOW_FAULT_INJECTION=1` |
 
 `tools/verify_exports.py` checks a STEP and a DXF with the standard library only (no build123d, OpenCascade or ezdxf).
 
@@ -46,7 +47,7 @@ docs/                  decisions, conventions, operations guide, demo script, re
 ## Docs
 
 - [docs/demo-m1.md](docs/demo-m1.md): acceptance demo steps and expected outputs
-- [docs/results/M1-RESULTS.md](docs/results/M1-RESULTS.md): measured results and which checks ran
+- [docs/results/M1-RESULTS.md](docs/results/M1-RESULTS.md), [M2-RESULTS.md](docs/results/M2-RESULTS.md): measured results and which checks ran
 - [docs/conventions.md](docs/conventions.md): units, frames, platform conversions
 - [docs/decisions.md](docs/decisions.md): decisions and deviations from the brief
 - [docs/operations.md](docs/operations.md): workers, backup/restore, replaying failed builds, prompt provider switch

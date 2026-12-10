@@ -4,54 +4,184 @@
   "title": "ShopForge edit operation v1",
   "description": "A typed edit. Numeric fields, committed drags and prompt providers all produce this shape. Lengths carry their entered unit; the backend normalizes to millimetres and records both.",
   "oneOf": [
-    {"$ref": "#/$defs/resize_base"},
-    {"$ref": "#/$defs/set_hole_diameter"},
-    {"$ref": "#/$defs/move_hole"}
+    {
+      "$ref": "#/$defs/resize_base"
+    },
+    {
+      "$ref": "#/$defs/set_hole_diameter"
+    },
+    {
+      "$ref": "#/$defs/move_hole"
+    },
+    {
+      "$ref": "#/$defs/set_flange_height"
+    },
+    {
+      "$ref": "#/$defs/set_bend_recipe"
+    }
   ],
   "$defs": {
     "length": {
-      "type": "object", "additionalProperties": false,
-      "required": ["value", "unit"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
       "properties": {
         "value": {
           "description": "A number, or a string such as \"5-1/2\", \"5 1/2\", \"-3/8\" or \"12.5\".",
-          "oneOf": [{"type": "number"}, {"type": "string", "maxLength": 32}]
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "maxLength": 32
+            }
+          ]
         },
-        "unit": {"enum": ["mm", "cm", "m", "in"]}
+        "unit": {
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "in"
+          ]
+        }
       }
     },
     "resize_base": {
-      "type": "object", "additionalProperties": false,
-      "required": ["op", "feature_id", "axis", "size", "fixed_edge"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "feature_id",
+        "axis",
+        "size",
+        "fixed_edge"
+      ],
       "properties": {
-        "op": {"const": "resize_base"},
-        "feature_id": {"type": "string"},
-        "axis": {"enum": ["x", "y"]},
-        "size": {"$ref": "#/$defs/length"},
+        "op": {
+          "const": "resize_base"
+        },
+        "feature_id": {
+          "type": "string"
+        },
+        "axis": {
+          "enum": [
+            "x",
+            "y"
+          ]
+        },
+        "size": {
+          "$ref": "#/$defs/length"
+        },
         "fixed_edge": {
           "description": "Which edge of the base stays put. Material grows or shrinks on the opposite edge. Required: there is no default direction.",
-          "enum": ["-x", "+x", "-y", "+y"]
+          "enum": [
+            "-x",
+            "+x",
+            "-y",
+            "+y"
+          ]
         },
-        "hole_policy": {"enum": ["retain_absolute"], "default": "retain_absolute"}
+        "hole_policy": {
+          "enum": [
+            "retain_absolute"
+          ],
+          "default": "retain_absolute"
+        }
       }
     },
     "set_hole_diameter": {
-      "type": "object", "additionalProperties": false,
-      "required": ["op", "feature_id", "diameter"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "feature_id",
+        "diameter"
+      ],
       "properties": {
-        "op": {"const": "set_hole_diameter"},
-        "feature_id": {"type": "string"},
-        "diameter": {"$ref": "#/$defs/length"}
+        "op": {
+          "const": "set_hole_diameter"
+        },
+        "feature_id": {
+          "type": "string"
+        },
+        "diameter": {
+          "$ref": "#/$defs/length"
+        }
       }
     },
     "move_hole": {
-      "type": "object", "additionalProperties": false,
-      "required": ["op", "feature_id", "x", "y"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "feature_id",
+        "x",
+        "y"
+      ],
       "properties": {
-        "op": {"const": "move_hole"},
-        "feature_id": {"type": "string"},
-        "x": {"$ref": "#/$defs/length"},
-        "y": {"$ref": "#/$defs/length"}
+        "op": {
+          "const": "move_hole"
+        },
+        "feature_id": {
+          "type": "string"
+        },
+        "x": {
+          "$ref": "#/$defs/length"
+        },
+        "y": {
+          "$ref": "#/$defs/length"
+        }
+      }
+    },
+    "set_flange_height": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "feature_id",
+        "height"
+      ],
+      "properties": {
+        "op": {
+          "const": "set_flange_height"
+        },
+        "feature_id": {
+          "type": "string"
+        },
+        "height": {
+          "$ref": "#/$defs/length"
+        }
+      }
+    },
+    "set_bend_recipe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "feature_id",
+        "recipe_id",
+        "version"
+      ],
+      "properties": {
+        "op": {
+          "const": "set_bend_recipe"
+        },
+        "feature_id": {
+          "type": "string",
+          "description": "The base feature."
+        },
+        "recipe_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     }
   }

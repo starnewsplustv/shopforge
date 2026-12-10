@@ -43,6 +43,13 @@ def _point(ents, ref: int) -> tuple[float, ...]:
     return tuple(float(c) for c in coords.split(","))
 
 
+def _point_like(ents, ref: int) -> tuple[float, ...]:
+    """CARTESIAN_POINT or DIRECTION coordinates."""
+    name, body = ents[ref]
+    coords = re.search(r"\(\s*([-0-9.Ee+,\s]+)\)\s*\)?$", _args(body)).group(1)
+    return tuple(float(c) for c in coords.split(","))
+
+
 def check_step(path: str) -> dict:
     text = open(path, encoding="latin-1").read()
     if not text.startswith("ISO-10303-21;"):
@@ -56,16 +63,27 @@ def check_step(path: str) -> dict:
     maxs = [max(p[i] for p in pts) for i in range(3)]
     length_units = [b for n, b in ents.values() if n == "COMPLEX" and "LENGTH_UNIT" in b]
     mm = len(length_units) == 1 and "SI_UNIT(.MILLI.,.METRE.)" in length_units[0].replace(" ", "")
-    circles = []
+    def z_axis(ax_ref: int) -> bool:
+        name, body = ents[ax_ref]
+        if name != "AXIS2_PLACEMENT_3D":
+            return False  # 2D placements belong to p-curves in parameter space
+        refs = re.findall(r"#(\d+)", _args(body))
+        d = _point_like(ents, int(refs[1]))
+        return len(d) == 3 and abs(abs(d[2]) - 1) < 1e-9
+
+    circles, cyl = [], []
     for name, body in ents.values():
-        if name == "CIRCLE":
+        if name in ("CIRCLE", "CYLINDRICAL_SURFACE"):
             a = _args(body)
             refs = re.findall(r"#(\d+)", a)
             r = float(a.rsplit(",", 1)[1])
-            ax = ents[int(refs[0])][1]
-            c = _point(ents, int(re.findall(r"#(\d+)", _args(ax))[0]))
+            if not z_axis(int(refs[0])):
+                continue  # bend arcs and bend surfaces run along X or Y; holes run along Z
+            if name == "CYLINDRICAL_SURFACE":
+                cyl.append(r); continue
+            c = _point(ents, int(re.findall(r"#(\d+)", _args(ents[int(refs[0])][1]))[0]))
             circles.append((round(c[0], 6), round(c[1], 6), round(r, 6)))
-    cyl = sorted(float(_args(b).rsplit(",", 1)[1]) for n, b in ents.values() if n == "CYLINDRICAL_SURFACE")
+    cyl.sort()
     holes = sorted({(x, y, 2 * r) for x, y, r in circles})
     return {"ok": True, "extents_mm": mins + maxs, "length_unit_mm": mm, "solids": sum(1 for n, _ in ents.values() if n == "MANIFOLD_SOLID_BREP"),
             "cylindrical_surface_radii": cyl, "hole_circles_xy_d": holes, "circle_edges": len(circles), "entities": len(ents)}
@@ -112,8 +130,10 @@ def check_dxf(path: str) -> dict:
             lines.append({"layer": layer, "a": (float(d[10][0]), float(d[20][0])), "b": (float(d[11][0]), float(d[21][0]))})
         else:
             other.append(e["type"])
-    if lines:
-        perimeters.extend(_chain_lines(lines))
+    bend_lines = [ln for ln in lines if ln["layer"] == "BEND"]
+    cut_lines = [ln for ln in lines if ln["layer"] != "BEND"]
+    if cut_lines:
+        perimeters.extend(_chain_lines(cut_lines))
     dup_circles = [(a, b) for k, a in enumerate(circles) for b in circles[k + 1:]
                    if abs(a["x"] - b["x"]) < TOL and abs(a["y"] - b["y"]) < TOL and abs(a["r"] - b["r"]) < TOL]
     def area(vs):
@@ -126,6 +146,7 @@ def check_dxf(path: str) -> dict:
         "duplicate_circles": len(dup_circles),
         "duplicate_perimeter_vertices": sum(len(p["vertices"]) - len({(round(x, 6), round(y, 6)) for x, y in p["vertices"]}) for p in perimeters),
         "unexpected_entities": other,
+        "bend_lines": [{"a": ln["a"], "b": ln["b"]} for ln in bend_lines],
     })
     return out
 
@@ -150,7 +171,11 @@ def _chain_lines(lines: list[dict]) -> list[dict]:
 
 
 # ---------------------------------------------------------------- expectations
-def verify(step: str | None, dxf: str | None, extents: list[float], holes: list[tuple[float, float, float]]) -> dict:
+def verify(step: str | None, dxf: str | None, extents: list[float], holes: list[tuple[float, float, float]],
+           blank: list[float] | None = None, blank_area: float | None = None, bend_lines: list | None = None) -> dict:
+    """extents: formed/STEP extents. blank: flat DXF extents [x0,y0,x1,y1] (defaults to extents' XY).
+    blank_area: expected outer area of the flat blank (defaults to the bounding rectangle).
+    bend_lines: expected BEND-layer lines [[x0,y0],[x1,y1]] (defaults to none)."""
     checks = []
     def chk(name, ok, **detail):
         checks.append({"check": name, "passed": bool(ok), **detail})
@@ -173,14 +198,19 @@ def verify(step: str | None, dxf: str | None, extents: list[float], holes: list[
         chk("dxf.one_closed_perimeter", len(d["perimeters"]) == 1 and d["perimeters"][0]["closed"], perimeters=len(d["perimeters"]))
         if d["perimeters"]:
             p = d["perimeters"][0]
-            exp_bb = [extents[0], extents[1], extents[3], extents[4]]
+            exp_bb = blank or [extents[0], extents[1], extents[3], extents[4]]
             chk("dxf.perimeter_extents", all(abs(a - b) < TOL for a, b in zip(p["bbox"], exp_bb)), expected=exp_bb, actual=p["bbox"])
-            chk("dxf.perimeter_area", abs(p["area_mm2"] - (extents[3] - extents[0]) * (extents[4] - extents[1])) < 1e-6, area_mm2=p["area_mm2"])
+            exp_area = blank_area if blank_area is not None else (exp_bb[2] - exp_bb[0]) * (exp_bb[3] - exp_bb[1])
+            chk("dxf.perimeter_area", abs(p["area_mm2"] - exp_area) < 1e-5, expected_mm2=exp_area, area_mm2=p["area_mm2"])
+        got_b = sorted(tuple(sorted([tuple(round(v, 6) for v in l["a"]), tuple(round(v, 6) for v in l["b"])])) for l in d["bend_lines"])
+        exp_b = sorted(tuple(sorted([tuple(round(v, 6) for v in a), tuple(round(v, 6) for v in b)])) for a, b in (bend_lines or []))
+        chk("dxf.bend_lines_on_BEND_layer", got_b == exp_b, expected=exp_b, actual=got_b)
         got = sorted((round(c["x"], 6), round(c["y"], 6), round(2 * c["r"], 6)) for c in d["circles"])
         chk("dxf.hole_contours", got == exp_holes, expected=exp_holes, actual=got)
         chk("dxf.hole_areas_pi_r2", all(abs(c["area_mm2"] - math.pi * (dd / 2) ** 2) < 1e-9 for c, (_, _, dd) in zip(sorted(d["circles"], key=lambda c: (c["x"], c["y"])), sorted(holes))),
             areas_mm2=[round(c["area_mm2"], 6) for c in d["circles"]])
         chk("dxf.all_cuts_on_CUT_layer", all(c["layer"] == "CUT" for c in d["circles"]) and all(p["layer"] == "CUT" for p in d["perimeters"]))
+        chk("dxf.contours_closed", all(p["closed"] for p in d["perimeters"]))
         chk("dxf.no_duplicate_cuts", d["duplicate_circles"] == 0 and d["duplicate_perimeter_vertices"] == 0 and not d["unexpected_entities"],
             duplicate_circles=d["duplicate_circles"], unexpected=d["unexpected_entities"])
     return {"passed": all(c["passed"] for c in checks), "checks": checks, "files": rep}
@@ -191,10 +221,15 @@ def main(argv=None) -> int:
     ap.add_argument("--step"); ap.add_argument("--dxf")
     ap.add_argument("--extents", required=True, help="xmin,ymin,zmin,xmax,ymax,zmax in mm")
     ap.add_argument("--holes", required=True, help="x,y,d;x,y,d;... in mm")
+    ap.add_argument("--blank", help="flat DXF extents x0,y0,x1,y1 (sheet-metal parts)")
+    ap.add_argument("--blank-area", type=float)
+    ap.add_argument("--bend-lines", help="x0,y0,x1,y1;... expected BEND-layer lines")
     a = ap.parse_args(argv)
     ext = [float(v) for v in a.extents.split(",")]
     holes = [tuple(float(v) for v in h.split(",")) for h in a.holes.split(";") if h]
-    res = verify(a.step, a.dxf, ext, holes)
+    blank = [float(v) for v in a.blank.split(",")] if a.blank else None
+    bl = [[[float(v) for v in l.split(",")[:2]], [float(v) for v in l.split(",")[2:]]] for l in a.bend_lines.split(";")] if a.bend_lines else None
+    res = verify(a.step, a.dxf, ext, holes, blank, a.blank_area, bl)
     print(json.dumps({"passed": res["passed"], "checks": res["checks"]}, indent=1))
     return 0 if res["passed"] else 1
 

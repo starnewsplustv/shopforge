@@ -1,0 +1,19 @@
+{
+  "schema": "shopforge.bend_recipe/1",
+  "id": "synthetic-a36-2mm-bd",
+  "version": 1,
+  "status": "synthetic",
+  "material": "A36 steel sheet 2 mm (synthetic)",
+  "thickness_mm": 2,
+  "inside_radius_mm": 2,
+  "method": "bend_deduction",
+  "supported_angles_deg": [
+    90
+  ],
+  "tooling": {
+    "punch": "88 deg punch, R2 tip (synthetic)",
+    "die": "V16 die (synthetic)"
+  },
+  "source": "Synthetic measured-deduction style recipe (BD = 3.6 mm per 90 deg).",
+  "bend_deduction_90_mm": 3.6
+}

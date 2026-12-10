@@ -1,0 +1,180 @@
+{
+ "passed": true,
+ "steps": [
+  {
+   "step": "seeded pan r1: flat blank equals hand calculation (493.0478 x 343.0478)",
+   "passed": true,
+   "blank": [
+    493.047786842,
+    343.047786842
+   ],
+   "ba": 4.523893421169302,
+   "bd": 3.4761065788306977
+  },
+  {
+   "step": "r1 independent reader: step.parsed",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: step.length_unit_mm",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: step.single_solid",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: step.extents",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: step.hole_circles",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: step.cylindrical_surfaces",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.insunits_mm",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.generic_cam_profile",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.one_closed_perimeter",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.perimeter_extents",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.perimeter_area",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.bend_lines_on_BEND_layer",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.hole_contours",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.hole_areas_pi_r2",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.all_cuts_on_CUT_layer",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.contours_closed",
+   "passed": true
+  },
+  {
+   "step": "r1 independent reader: dxf.no_duplicate_cuts",
+   "passed": true
+  },
+  {
+   "step": "release before review is refused",
+   "passed": true
+  },
+  {
+   "step": "shop lead approves r1",
+   "passed": true,
+   "binding_recipe": {
+    "id": "synthetic-a36-2mm",
+    "version": 1,
+    "status": "synthetic",
+    "body_sha256": "9061f1e0919bef1389cc5b5eefd127ef0859035900030cd445222cd1fb8cabe5"
+   },
+   "measurements": 5
+  },
+  {
+   "step": "forced PDF export failure leaves no release",
+   "passed": true,
+   "errors": [
+    "KERNEL_EXCEPTION"
+   ]
+  },
+  {
+   "step": "retry with the same request key publishes the same release",
+   "passed": true,
+   "ms": 432
+  },
+  {
+   "step": "packet files match manifest checksums",
+   "passed": true,
+   "files": [
+    [
+     "conveyor-drip-pan-r1.dxf",
+     "f976fc88f211"
+    ],
+    [
+     "conveyor-drip-pan-r1.pdf",
+     "cc29966f685d"
+    ],
+    [
+     "conveyor-drip-pan-r1.step",
+     "f53eba3e7e3c"
+    ]
+   ]
+  },
+  {
+   "step": "packet DXF/STEP are byte-identical to the reviewed revision",
+   "passed": true
+  },
+  {
+   "step": "PDF drawing present",
+   "passed": true,
+   "bytes": 4290
+  },
+  {
+   "step": "manifest records recipe, reviewer, measurements, layers",
+   "passed": true
+  },
+  {
+   "step": "recipe change makes r2 draft; release refused until reviewed",
+   "passed": true,
+   "blank_r2": [
+    492.79645943,
+    342.79645943
+   ]
+  },
+  {
+   "step": "dimension change makes r3 draft; release refused until reviewed",
+   "passed": true
+  },
+  {
+   "step": "r1 packet stays current meanwhile",
+   "passed": true
+  },
+  {
+   "step": "r3 released; r1 packet superseded",
+   "passed": true
+  },
+  {
+   "step": "r3 packet (recipe v2, +X flange 60) matches hand calculation",
+   "passed": true,
+   "blank": [
+    -46.39822971502571,
+    -46.39822971502571,
+    456.3982297150257,
+    296.3982297150257
+   ],
+   "failed": []
+  },
+  {
+   "step": "synthetic recipe cannot be approved in a non-demo job",
+   "passed": true
+  }
+ ],
+ "timings": {
+  "release_export_roundtrip_ms": 432
+ },
+ "ran_at": "2026-12-10T04:37:37+00:00"
+}

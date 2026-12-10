@@ -60,7 +60,7 @@
   {
    "step": "preview: +X edge to X=360, -X datum fixed",
    "passed": true,
-   "rebuild_roundtrip_ms": 147.6,
+   "rebuild_roundtrip_ms": 158.8,
    "dimension_changes": [
     {
      "field": "width_mm",
@@ -241,7 +241,14 @@
   {
    "step": "independent reader: dxf.perimeter_area",
    "passed": true,
+   "expected_mm2": 50400,
    "area_mm2": 50400.0
+  },
+  {
+   "step": "independent reader: dxf.bend_lines_on_BEND_layer",
+   "passed": true,
+   "expected": [],
+   "actual": []
   },
   {
    "step": "independent reader: dxf.hole_contours",
@@ -306,6 +313,10 @@
    "passed": true
   },
   {
+   "step": "independent reader: dxf.contours_closed",
+   "passed": true
+  },
+  {
    "step": "independent reader: dxf.no_duplicate_cuts",
    "passed": true,
    "duplicate_circles": 0,
@@ -324,45 +335,45 @@
    "passed": true,
    "preview_roundtrip_ms": {
     "n": 20,
-    "median": 228.85000000000002,
-    "p95": 517.675,
-    "max": 528.1
+    "median": 282.35,
+    "p95": 534.5649999999999,
+    "max": 538.8
    },
    "worker_breakdown_ms_median": {
-    "queue_wait_ms": 2.16,
-    "kernel_and_checks": 68.47,
-    "step": 15.705,
-    "dxf": 11.735,
-    "glb": 62.760000000000005,
-    "process_wall": 177.265
+    "queue_wait_ms": 1.9649999999999999,
+    "kernel_and_checks": 81.29499999999999,
+    "step": 16.25,
+    "dxf": 13.780000000000001,
+    "glb": 98.125,
+    "process_wall": 229.285
    },
    "healthz_during_rebuild_ms": {
-    "n": 18,
-    "max": 16.0,
-    "median": 2.1
+    "n": 25,
+    "max": 17.4,
+    "median": 3.5
    }
   }
  ],
  "performance": {
   "preview_roundtrip_ms": {
    "n": 20,
-   "median": 228.85000000000002,
-   "p95": 517.675,
-   "max": 528.1
+   "median": 282.35,
+   "p95": 534.5649999999999,
+   "max": 538.8
   },
   "worker_breakdown_ms_median": {
-   "queue_wait_ms": 2.16,
-   "kernel_and_checks": 68.47,
-   "step": 15.705,
-   "dxf": 11.735,
-   "glb": 62.760000000000005,
-   "process_wall": 177.265
+   "queue_wait_ms": 1.9649999999999999,
+   "kernel_and_checks": 81.29499999999999,
+   "step": 16.25,
+   "dxf": 13.780000000000001,
+   "glb": 98.125,
+   "process_wall": 229.285
   },
   "healthz_during_rebuild_ms": {
-   "n": 18,
-   "max": 16.0,
-   "median": 2.1
+   "n": 25,
+   "max": 17.4,
+   "median": 3.5
   }
  },
- "ran_at": "2026-12-10T04:07:26+00:00"
+ "ran_at": "2026-12-10T04:40:15+00:00"
 }

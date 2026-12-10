@@ -32,7 +32,7 @@ UPDATE build_queue SET status='queued', attempts=0 WHERE preview_id='<preview_id
 NOTIFY build_queue;
 ```
 
-Items stuck in `running` (worker killed) are requeued automatically after 2× the timeout and given up after 3 attempts. Rebuilds are deterministic, so a replay produces the same file hashes. Release-packet export retries arrive with milestone 2.
+Items stuck in `running` (worker killed) are requeued automatically after 2× the timeout and given up after 3 attempts. Rebuilds are deterministic, so a replay produces the same file hashes. A failed release export: fix the cause, then POST `/api/revisions/{id}/releases` again with the **same** `request_key`. The same release row is re-queued; nothing partial was ever served.
 
 ## Prompt provider
 

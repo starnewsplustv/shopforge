@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Viewer from "./Viewer";
-import { api, getToken, HttpError, setToken, waitForPreview, type Job, type Length, type Operation, type Preview, type Revision } from "./api";
+import { api, getToken, HttpError, setToken, waitForPreview, waitForRelease, type Job, type Length, type Operation, type Preview, type Release, type Revision } from "./api";
+import FlatView from "./FlatView";
 import { operationErrors } from "./contracts";
 import { fmtMm, toMm } from "./units";
 
@@ -15,6 +16,9 @@ type Conflict = { message: string; operations: Operation[]; currentNumber: numbe
 export default function App() {
   const [token, setTok] = useState(getToken());
   const [jobId, setJobId] = useState<string | null>(null);
+  const [jobs, setJobs] = useState<{ id: string; asset_label: string }[]>([]);
+  const [release, setRelease] = useState<Release | null>(null);
+  const [releaseKey, setReleaseKey] = useState<string | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [rev, setRev] = useState<Revision | null>(null);
   const [meshUrl, setMeshUrl] = useState<string | null>(null);
@@ -25,7 +29,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   // edit form
-  const [opKind, setOpKind] = useState<"resize_base" | "set_hole_diameter">("resize_base");
+  const [opKind, setOpKind] = useState<"resize_base" | "set_hole_diameter" | "set_flange_height" | "set_bend_recipe">("resize_base");
+  const [recipeChoice, setRecipeChoice] = useState("");
   const [axis, setAxis] = useState<"x" | "y">("x");
   const [fixedEdge, setFixedEdge] = useState<"-x" | "+x" | "-y" | "+y">("-x");
   const [value, setValue] = useState("360");
@@ -45,6 +50,7 @@ export default function App() {
 
   useEffect(() => {
     api.jobs().then((js) => {
+      setJobs(js);
       const want = new URLSearchParams(location.search).get("job") ?? js[0]?.id ?? null;
       setJobId(want);
       if (want) loadJob(want).catch((e) => setError(String(e.message)));
@@ -54,6 +60,9 @@ export default function App() {
   const defn = rev?.part_definition;
   const base = defn?.features.find((f) => f.type === "rectangular_base");
   const holes = defn?.features.filter((f) => f.type === "circular_hole") ?? [];
+  const flangeFeats = defn?.features.filter((f) => f.type === "edge_flange") ?? [];
+  const canRelease = job?.your_roles.includes("release") ?? false;
+  const currentRelease = job?.releases.find((r) => r.current);
   const lockedIds = useMemo(() => (rev?.lock_report ?? []).filter((l) => l.held).map((l) => l.feature_id), [rev]);
   const measById = useMemo(() => Object.fromEntries((job?.measurements ?? []).map((m) => [m.id, m])), [job]);
   const canDraft = job?.your_roles.includes("draft") ?? false;
@@ -62,14 +71,21 @@ export default function App() {
     if (!base) return null;
     const v: number | string = /^-?\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : value.trim();
     if (opKind === "resize_base") return { op: "resize_base", feature_id: base.id, axis, size: { value: v, unit }, fixed_edge: fixedEdge };
-    if (selected?.startsWith("hole")) return { op: "set_hole_diameter", feature_id: selected, diameter: { value: v, unit } };
+    if (opKind === "set_hole_diameter" && selected?.startsWith("hole")) return { op: "set_hole_diameter", feature_id: selected, diameter: { value: v, unit } };
+    if (opKind === "set_flange_height" && selected?.startsWith("flange")) return { op: "set_flange_height", feature_id: selected, height: { value: v, unit } };
+    if (opKind === "set_bend_recipe" && recipeChoice) {
+      const [rid, ver] = recipeChoice.split("@");
+      return { op: "set_bend_recipe", feature_id: base.id, recipe_id: rid, version: Number(ver) };
+    }
     return null;
-  }, [base, opKind, axis, fixedEdge, value, unit, selected]);
+  }, [base, opKind, axis, fixedEdge, value, unit, selected, recipeChoice]);
   const normalized = useMemo(() => { try { return toMm(value.trim(), unit); } catch { return null; } }, [value, unit]);
-  const opErrs = op ? operationErrors(op) : ["select a hole first"];
+  const opErrs = op ? operationErrors(op) : [opKind === "set_flange_height" ? "select a flange first" : opKind === "set_bend_recipe" ? "choose a recipe" : "select a hole first"];
+  const needsValue = opKind !== "set_bend_recipe";
 
   function onSelect(fid: string | null, ref: string | null) {
     setSelected(fid);
+    if (fid?.startsWith("flange")) setOpKind("set_flange_height");
     if (fid === base?.id && ref?.startsWith("side:")) {
       // clicked an edge of the plate: that edge moves, the opposite edge stays fixed
       const moving = ref.slice(5) as "+x" | "-x" | "+y" | "-y";
@@ -112,6 +128,42 @@ export default function App() {
     } finally { setBusy(null); }
   }
 
+  function switchJob(id: string) {
+    setJobId(id); setPreview(null); setPreviewMesh(null); setConflict(null); setRelease(null); setReleaseKey(null); setSelected(null);
+    history.replaceState(null, "", `?job=${id}`);
+    loadJob(id).catch((e) => setError(String(e.message)));
+  }
+
+  async function doReview() {
+    if (!jobId || !rev) return;
+    setBusy("Recording review…"); setError(null);
+    try { await api.review(jobId, rev.id, "checked dimensions, material, tooling and drawing revision"); await loadJob(jobId); }
+    catch (e) { setError(e instanceof HttpError ? `${e.body?.code}: ${e.body?.message} ${(e.body?.errors ?? []).map((x: any) => x.message).join("; ")}` : String(e)); }
+    finally { setBusy(null); }
+  }
+
+  async function doRelease() {
+    if (!jobId || !rev) return;
+    // one key per attempt at releasing this revision: a retry after a failure reuses it
+    const key = releaseKey ?? `ui-${rev.id}-${Date.now()}`;
+    setReleaseKey(key);
+    setBusy("Building shop packet…"); setError(null);
+    try {
+      const r0 = await api.release(rev.id, key);
+      const r = ["queued", "building"].includes(r0.status) ? await waitForRelease(r0.id) : r0;
+      setRelease(r);
+      if (r.status === "published") setReleaseKey(null);
+      await loadJob(jobId);
+    } catch (e) { setError(e instanceof HttpError ? `${e.body?.code}: ${e.body?.message}` : String(e)); }
+    finally { setBusy(null); }
+  }
+
+  async function downloadRelease(id: string, kind: string) {
+    const f = await api.releaseFile(id, kind);
+    const a = document.createElement("a");
+    a.href = f.url; a.download = f.filename; document.body.appendChild(a); a.click(); a.remove();
+  }
+
   async function download(kind: "step" | "dxf" | "glb") {
     if (!jobId || !rev) return;
     const f = await api.revisionFile(jobId, rev.id, kind);
@@ -123,7 +175,9 @@ export default function App() {
     <div className="app">
       <header>
         <strong>ShopForge</strong>
-        <span className="job" data-testid="job-label">{job?.asset_label ?? "…"}</span>
+        <select aria-label="Job" className="job" data-testid="job-label" value={jobId ?? ""} onChange={(e) => switchJob(e.target.value)}>
+          {jobs.map((j) => <option key={j.id} value={j.id}>{j.asset_label}</option>)}
+        </select>
         <span className="badge synthetic">SYNTHETIC DATA</span>
         <select aria-label="User" value={token} onChange={(e) => { setToken(e.target.value); setTok(e.target.value); setPreview(null); }}>
           {USERS.map((u) => <option key={u.token} value={u.token}>{u.label}</option>)}
@@ -152,12 +206,27 @@ export default function App() {
           )}
           {rev && base && (
             <div className="card">
-              <h3>Current draft <span data-testid="rev-number">r{rev.number}</span></h3>
+              <h3>Current revision <span data-testid="rev-number">r{rev.number}</span> <span className={`state ${rev.state}`} data-testid="rev-state">{rev.state}</span></h3>
               <div className="dims" data-testid="base-dims">
-                {fmtMm(base.width_mm!)} × {fmtMm(base.height_mm!)} × {fmtMm(defn!.material.thickness_mm)}
+                {flangeFeats.length > 0
+                  ? `${fmtMm(base.width_mm!)} × ${fmtMm(base.height_mm!)} × ${fmtMm(Math.max(...flangeFeats.map((f) => f.height_mm!)))} outside, ${fmtMm(defn!.material.thickness_mm)} sheet`
+                  : `${fmtMm(base.width_mm!)} × ${fmtMm(base.height_mm!)} × ${fmtMm(defn!.material.thickness_mm)}`}
               </div>
               <div className="muted">{defn!.material.name} · base spans X {base.x_min_mm}…{base.x_min_mm! + base.width_mm!}, Y {base.y_min_mm}…{base.y_min_mm! + base.height_mm!} mm from the datum</div>
+              {flangeFeats.length > 0 && <div className="muted">Outside dimensions. {flangeFeats.length} flanges, recipe {defn!.bend_recipe?.id} v{defn!.bend_recipe?.version}</div>}
               <div className="muted">Kernel checks: {rev.checks.filter((c) => c.passed).length}/{rev.checks.length} passed</div>
+            </div>
+          )}
+          {rev && flangeFeats.length > 0 && (
+            <div className="card">
+              <h3>Flanges and flat pattern</h3>
+              <table data-testid="flanges">
+                <thead><tr><th>Flange</th><th>Edge</th><th>Height (outside)</th><th>Angle</th></tr></thead>
+                <tbody>{flangeFeats.map((f) => (
+                  <tr key={f.id} className={selected === f.id ? "sel" : ""} onClick={() => { setSelected(f.id); setOpKind("set_flange_height"); }} data-feature={f.id}>
+                    <td>{f.id}</td><td>{f.edge}</td><td>{f.height_mm}</td><td>{f.angle_deg}° up</td></tr>))}</tbody>
+              </table>
+              {rev.profile && <FlatView profile={rev.profile} flat={rev.flat} />}
             </div>
           )}
           {rev && (
@@ -198,8 +267,16 @@ export default function App() {
                 <select aria-label="Operation" value={opKind} onChange={(e) => setOpKind(e.target.value as typeof opKind)}>
                   <option value="resize_base">Resize base</option>
                   <option value="set_hole_diameter">Hole diameter (selected hole)</option>
+                  {flangeFeats.length > 0 && <option value="set_flange_height">Flange height (selected flange)</option>}
+                  {flangeFeats.length > 0 && <option value="set_bend_recipe">Bend recipe</option>}
                 </select>
               </label>
+              {opKind === "set_bend_recipe" && (
+                <div className="row"><label>Recipe <select aria-label="Recipe" value={recipeChoice} onChange={(e) => setRecipeChoice(e.target.value)}>
+                  <option value="">choose…</option>
+                  {(job?.recipes ?? []).filter((r) => r.thickness_mm > 0).map((r) => <option key={`${r.id}@${r.version}`} value={`${r.id}@${r.version}`}>{r.id} v{r.version} ({r.status})</option>)}
+                </select></label></div>
+              )}
               {opKind === "resize_base" && (
                 <div className="row">
                   <label>Axis <select aria-label="Axis" value={axis} onChange={(e) => { const a = e.target.value as "x" | "y"; setAxis(a); setFixedEdge(`-${a}` as typeof fixedEdge); }}>
@@ -208,14 +285,14 @@ export default function App() {
                     <option value={`-${axis}`}>-{axis.toUpperCase()} (datum side)</option><option value={`+${axis}`}>+{axis.toUpperCase()}</option></select></label>
                 </div>
               )}
-              <div className="row">
-                <label>{opKind === "resize_base" ? "New size" : "Diameter"} <input aria-label="Value" value={value} onChange={(e) => setValue(e.target.value)} size={8} /></label>
+              {needsValue && <div className="row">
+                <label>{opKind === "resize_base" ? "New size" : opKind === "set_flange_height" ? "Outside height" : "Diameter"} <input aria-label="Value" value={value} onChange={(e) => setValue(e.target.value)} size={8} /></label>
                 <select aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value as Length["unit"])}>
                   <option>mm</option><option>in</option><option>cm</option></select>
                 <span className="muted" data-testid="normalized">{normalized === null ? "invalid" : `= ${fmtMm(normalized)}`}</span>
-              </div>
+              </div>}
               {opKind === "resize_base" && <div className="muted">Material moves at the {fixedEdge[0] === "-" ? "+" : "-"}{axis.toUpperCase()} edge. Hole centres keep their coordinates.</div>}
-              <button disabled={!!busy || opErrs.length > 0 || normalized === null} onClick={() => op && runPreview([op])}>Preview</button>
+              <button disabled={!!busy || opErrs.length > 0 || (needsValue && normalized === null)} onClick={() => op && runPreview([op])}>Preview</button>
               {opErrs.length > 0 && <div className="muted">{opErrs.join("; ")}</div>}
             </div>
           )}
@@ -231,11 +308,30 @@ export default function App() {
               {preview.status === "succeeded" && (
                 <div data-testid="locks-held">Locked holes: {preview.lock_report.filter((l) => l.held).length}/{preview.lock_report.length} held at their datum coordinates</div>
               )}
+              {preview.flat && <div className="muted" data-testid="preview-flat">Proposed blank {preview.flat.blank_size_mm[0].toFixed(2)} × {preview.flat.blank_size_mm[1].toFixed(2)} mm</div>}
               {preview.checks && <div className="muted">Kernel checks {preview.checks.filter((c) => c.passed).length}/{preview.checks.length} · rebuild {preview.timings_ms?.process_wall?.toFixed(0)} ms</div>}
               <div className="row">
                 <button disabled={preview.status !== "succeeded" || !!busy} onClick={apply}>Apply as r{(rev?.number ?? 0) + 1}</button>
                 <button className="secondary" onClick={() => { setPreview(null); setPreviewMesh(null); }}>Discard</button>
               </div>
+            </div>
+          )}
+          {rev && (
+            <div className="card" data-testid="release-card">
+              <h3>Review and release</h3>
+              <div className="muted">A cut packet needs a successful rebuild, verified source measurements, and a shop lead's approval of this exact revision and recipe version.</div>
+              {canRelease && rev.state === "draft" && <button onClick={doReview} disabled={!!busy}>Approve r{rev.number} for release</button>}
+              {canRelease && rev.state === "reviewed" && <button onClick={doRelease} disabled={!!busy}>{releaseKey ? "Retry release" : `Release r${rev.number}`}</button>}
+              {!canRelease && <div className="muted">Your role cannot approve or release.</div>}
+              {release && release.status === "failed" && <div className="error" data-testid="release-error">Release failed, nothing was published: {release.errors.map((e) => e.code).join(", ")}</div>}
+              {currentRelease && (
+                <div data-testid="current-release">
+                  <b>Released packet: r{currentRelease.revision_number}</b>
+                  <div className="row">
+                    {["pdf", "dxf", "step", "manifest"].map((k) => <button key={k} className="secondary" onClick={() => downloadRelease(currentRelease.id, k)}>{k.toUpperCase()}</button>)}
+                  </div>
+                </div>
+              )}
             </div>
           )}
           {rev && (
@@ -252,7 +348,8 @@ export default function App() {
           {job && (
             <div className="card">
               <h3>History</h3>
-              <ol data-testid="history">{job.revisions.map((r) => <li key={r.id}>r{r.number} by {r.created_by} · {new Date(r.created_at).toLocaleString()}</li>)}</ol>
+              <ol data-testid="history">{job.revisions.map((r) => <li key={r.id}>r{r.number} {r.state} · by {r.created_by} · {new Date(r.created_at).toLocaleString()}</li>)}</ol>
+              {job.releases.length > 0 && <div className="muted">Releases: {job.releases.map((r) => `r${r.revision_number} ${r.status}${r.current ? " (current)" : ""}`).join(", ")}</div>}
             </div>
           )}
         </aside>

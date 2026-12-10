@@ -103,3 +103,52 @@ def test_ligament_rule():
     with pytest.raises(EditError) as e:
         apply_operations(PLATE, [resize(282)])  # 2 mm between hole edge and plate edge < 3 mm rule
     assert {x["code"] for x in e.value.errors} == {"HOLE_LIGAMENT_TOO_SMALL"}
+
+
+# ---------------------------------------------------------------- sheet metal (milestone 2)
+PAN = json.loads((ROOT / "fixtures/conveyor/pan_400x250/part_definition.json").read_text())
+RECIPES = {(r["id"], r["version"]): r for r in (json.loads(p.read_text()) for p in (ROOT / "fixtures/recipes").glob("*.json"))}
+look = lambda i, v: RECIPES.get((i, v))
+
+
+def test_pan_fixture_buildable_only_with_recipe():
+    assert check_definition(PAN, look("synthetic-a36-2mm", 1)) == []
+    assert [e["code"] for e in check_definition(PAN)] == ["RECIPE_UNAVAILABLE"]
+
+
+def test_recipe_schema_golden():
+    for r in RECIPES.values():
+        assert schema_errors("bend_recipe.v1.json", r) == []
+    bad = dict(RECIPES[("synthetic-a36-2mm", 1)]); bad.pop("k_factor")
+    assert schema_errors("bend_recipe.v1.json", bad)
+
+
+def test_hole_bend_interference():
+    d = copy.deepcopy(PAN)
+    d["constraints"] = []
+    d["features"][5]["x_mm"] = 10  # hole edge 5 mm from the outside, 1 mm from the -x bend tangent (4 mm)
+    codes = {(e["code"], e.get("edge")) for e in check_definition(d, look("synthetic-a36-2mm", 1))}
+    assert ("HOLE_BEND_INTERFERENCE", "-x") in codes
+
+
+def test_recipe_thickness_mismatch_and_short_flange():
+    d = copy.deepcopy(PAN)
+    d["material"]["thickness_mm"] = 3
+    assert "RECIPE_MISMATCH" in {e["code"] for e in check_definition(d, look("synthetic-a36-2mm", 1))}
+    with pytest.raises(EditError) as e:
+        apply_operations(PAN, [{"op": "set_flange_height", "feature_id": "flange.px", "height": {"value": 7, "unit": "mm"}}], look)
+    assert "FLANGE_TOO_SHORT" in {x["code"] for x in e.value.errors}
+
+
+def test_set_bend_recipe_is_a_tracked_change():
+    new, _ = apply_operations(PAN, [{"op": "set_bend_recipe", "feature_id": "base", "recipe_id": "synthetic-a36-2mm", "version": 2}], look)
+    assert new["bend_recipe"] == {"id": "synthetic-a36-2mm", "version": 2}
+    assert {"feature_id": "*", "field": "bend_recipe", "before": {"id": "synthetic-a36-2mm", "version": 1}, "after": {"id": "synthetic-a36-2mm", "version": 2}} in dimension_diff(PAN, new)
+    with pytest.raises(EditError) as e:
+        apply_operations(PAN, [{"op": "set_bend_recipe", "feature_id": "base", "recipe_id": "nope", "version": 1}], look)
+    assert e.value.errors[0]["code"] == "RECIPE_UNAVAILABLE"
+
+
+def test_flange_height_in_inches():
+    new, norm = apply_operations(PAN, [{"op": "set_flange_height", "feature_id": "flange.px", "height": {"value": "2-1/4", "unit": "in"}}], look)
+    assert norm[0]["normalized_mm"] == 57.15 and next(f for f in new["features"] if f["id"] == "flange.px")["height_mm"] == 57.15

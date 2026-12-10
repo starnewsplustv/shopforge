@@ -7,6 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 PY="$ROOT/.venv/bin/python"
 export SHOPFORGE_DATABASE_URL="${SHOPFORGE_DATABASE_URL:-$(scripts/dev-db.sh start)}"
+# SHOPFORGE_ALLOW_FAULT_INJECTION=1 lets a release request_key starting "inject-pdf-failure" fail its first export (demo/test only).
 export SHOPFORGE_OBJECT_ROOT="${SHOPFORGE_OBJECT_ROOT:-$ROOT/var/objects}"
 mkdir -p var/log
 if [ "${SHOPFORGE_RESET:-0}" = "1" ]; then rm -rf "$SHOPFORGE_OBJECT_ROOT"; "$PY" -m shopforge_api.migrate --reset; else "$PY" -m shopforge_api.migrate; fi

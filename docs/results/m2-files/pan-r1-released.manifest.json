@@ -1,0 +1,194 @@
+{
+ "bend_recipe": {
+  "body_sha256": "9061f1e0919bef1389cc5b5eefd127ef0859035900030cd445222cd1fb8cabe5",
+  "id": "synthetic-a36-2mm",
+  "status": "synthetic",
+  "version": 1
+ },
+ "checks": [
+  {
+   "check": "single_solid",
+   "passed": true,
+   "solids": 1
+  },
+  {
+   "check": "kernel_valid",
+   "passed": true
+  },
+  {
+   "actual_mm": [
+    0.0,
+    0.0,
+    -0.0,
+    400.0,
+    250.0,
+    50.0
+   ],
+   "check": "bounding_box",
+   "expected_mm": [
+    0,
+    0,
+    0.0,
+    400,
+    250,
+    50
+   ],
+   "passed": true
+  },
+  {
+   "actual_mm3": 317706.29992353835,
+   "check": "volume",
+   "expected_mm3": 317706.29992353765,
+   "passed": true
+  },
+  {
+   "bend_faces": 8,
+   "check": "bend_faces",
+   "flanges": 4,
+   "passed": true
+  },
+  {
+   "check": "feature_references_resolved",
+   "conflicts": 0,
+   "passed": true
+  },
+  {
+   "actual_mm": [
+    -46.523893421169305,
+    -46.523893421169305,
+    446.5238934211693,
+    296.5238934211693
+   ],
+   "check": "flat_blank_extents",
+   "expected_mm": [
+    -46.523893421169305,
+    -46.523893421169305,
+    446.5238934211693,
+    296.5238934211693
+   ],
+   "passed": true
+  },
+  {
+   "actual_mm2": 158614.13759268375,
+   "check": "flat_blank_area",
+   "expected_mm2": 158614.1375926837,
+   "passed": true
+  },
+  {
+   "check": "flat_single_piece",
+   "passed": true,
+   "pieces": 1
+  }
+ ],
+ "dxf": {
+  "insunits": 4,
+  "layers": {
+   "BEND": "bend centre lines; marks only, never cut",
+   "CUT": "cut contours (outer profile and holes); nominal geometry, no kerf offset"
+  },
+  "scale": "1:1",
+  "version": "AC1015 (R2000)"
+ },
+ "files": [
+  {
+   "bytes": 16478,
+   "kind": "dxf",
+   "media_type": "image/vnd.dxf",
+   "name": "conveyor-drip-pan-r1.dxf",
+   "sha256": "f976fc88f211926305befb3a3c00eb91897b9fdd081759d0fb2dea40d3311f38"
+  },
+  {
+   "bytes": 4290,
+   "kind": "pdf",
+   "media_type": "application/pdf",
+   "name": "conveyor-drip-pan-r1.pdf",
+   "sha256": "cc29966f685d47ea5b5f10d90a11ca6c147f225b4eedbf65f6b0c389fd2f3bdd"
+  },
+  {
+   "bytes": 103527,
+   "kind": "step",
+   "media_type": "model/step",
+   "name": "conveyor-drip-pan-r1.step",
+   "sha256": "f53eba3e7e3c019a937dbcd402c0799b9f2215fbec617dfe092db4f7fa26da9c"
+  }
+ ],
+ "flat": {
+  "area_mm2": 158614.13759268375,
+  "bend_allowance_mm": 4.523893421169302,
+  "bend_deduction_mm": 3.4761065788306977,
+  "blank_extents_mm": [
+   -46.523893421,
+   -46.523893421,
+   446.523893421,
+   296.523893421
+  ],
+  "blank_size_mm": [
+   493.047786842,
+   343.047786842
+  ],
+  "recipe": {
+   "id": "synthetic-a36-2mm",
+   "version": 1
+  },
+  "setback_mm": 4
+ },
+ "frame": "right-handed-z-up, part datum at origin",
+ "job_id": "d83776bc-e51e-4b71-94eb-b74b2d71528f",
+ "measurements": [
+  {
+   "entered_text": "40",
+   "entered_unit": "mm",
+   "id": "meas.pan.hole.x",
+   "normalized_mm": 40.0,
+   "source_type": "manual_caliper",
+   "verification_status": "verified"
+  },
+  {
+   "entered_text": "40",
+   "entered_unit": "mm",
+   "id": "meas.pan.hole.y",
+   "normalized_mm": 40.0,
+   "source_type": "manual_caliper",
+   "verification_status": "verified"
+  },
+  {
+   "entered_text": "400 x 250",
+   "entered_unit": "mm",
+   "id": "meas.pan.outside",
+   "normalized_mm": 400.0,
+   "source_type": "manual_tape",
+   "verification_status": "verified"
+  },
+  {
+   "entered_text": "320",
+   "entered_unit": "mm",
+   "id": "meas.pan.spacing.x",
+   "normalized_mm": 320.0,
+   "source_type": "manual_tape",
+   "verification_status": "verified"
+  },
+  {
+   "entered_text": "170",
+   "entered_unit": "mm",
+   "id": "meas.pan.spacing.y",
+   "normalized_mm": 170.0,
+   "source_type": "manual_tape",
+   "verification_status": "verified"
+  }
+ ],
+ "release_id": "9fe6a8c1-91e3-4e76-99c8-75ac9283020a",
+ "review": {
+  "at": "2026-12-10T04:37:32.992100+00:00",
+  "binding_sha256": "67a560fbf804c99266b19ed126d09d58fd3c7d89c7d30185b70c076caaf13a00",
+  "id": "8432dbec-88fb-4ca5-a7c2-2690ed258dd1",
+  "reviewer": "shop-lead"
+ },
+ "revision": {
+  "definition_sha256": "5bc6b82f914fc1513db5367256eec4a019e46524c6cca76dde42d37a3f699678",
+  "id": "9de6a10a-4b18-420e-adce-8ee01f4a8ebe",
+  "number": 1
+ },
+ "schema": "shopforge.release_manifest/1",
+ "synthetic": true,
+ "units": "mm"
+}

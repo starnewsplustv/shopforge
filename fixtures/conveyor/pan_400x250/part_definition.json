@@ -1,0 +1,177 @@
+{
+  "schema": "shopforge.part_definition/1",
+  "units": "mm",
+  "frame": "right-handed-z-up",
+  "part_id": "conveyor-drip-pan",
+  "name": "Synthetic conveyor drip pan 400x250x50 outside, 2 mm",
+  "datums": [
+    {
+      "id": "datum.part.origin",
+      "type": "point",
+      "x_mm": 0,
+      "y_mm": 0,
+      "z_mm": 0,
+      "label": "Outside lower-left corner of the pan bottom, fixed mounting datum"
+    }
+  ],
+  "material": {
+    "name": "A36 steel sheet 2 mm (synthetic)",
+    "thickness_mm": 2
+  },
+  "bend_recipe": {
+    "id": "synthetic-a36-2mm",
+    "version": 1
+  },
+  "features": [
+    {
+      "id": "base",
+      "type": "rectangular_base",
+      "datum": "datum.part.origin",
+      "x_min_mm": 0,
+      "y_min_mm": 0,
+      "width_mm": 400,
+      "height_mm": 250,
+      "source_measurements": [
+        "meas.pan.outside"
+      ]
+    },
+    {
+      "id": "flange.mx",
+      "type": "edge_flange",
+      "parent": "base",
+      "datum": "datum.part.origin",
+      "edge": "-x",
+      "height_mm": 50,
+      "angle_deg": 90,
+      "direction": "up",
+      "corner": "open_relief"
+    },
+    {
+      "id": "flange.px",
+      "type": "edge_flange",
+      "parent": "base",
+      "datum": "datum.part.origin",
+      "edge": "+x",
+      "height_mm": 50,
+      "angle_deg": 90,
+      "direction": "up",
+      "corner": "open_relief"
+    },
+    {
+      "id": "flange.my",
+      "type": "edge_flange",
+      "parent": "base",
+      "datum": "datum.part.origin",
+      "edge": "-y",
+      "height_mm": 50,
+      "angle_deg": 90,
+      "direction": "up",
+      "corner": "open_relief"
+    },
+    {
+      "id": "flange.py",
+      "type": "edge_flange",
+      "parent": "base",
+      "datum": "datum.part.origin",
+      "edge": "+y",
+      "height_mm": 50,
+      "angle_deg": 90,
+      "direction": "up",
+      "corner": "open_relief"
+    },
+    {
+      "id": "hole.ll",
+      "type": "circular_hole",
+      "parent": "base",
+      "datum": "datum.part.origin",
+      "x_mm": 40,
+      "y_mm": 40,
+      "diameter_mm": 10,
+      "label": "Mount hole lower-left"
+    },
+    {
+      "id": "hole.lr",
+      "type": "circular_hole",
+      "parent": "base",
+      "datum": "datum.part.origin",
+      "x_mm": 360,
+      "y_mm": 40,
+      "diameter_mm": 10,
+      "label": "Mount hole lower-right"
+    },
+    {
+      "id": "hole.ul",
+      "type": "circular_hole",
+      "parent": "base",
+      "datum": "datum.part.origin",
+      "x_mm": 40,
+      "y_mm": 210,
+      "diameter_mm": 10,
+      "label": "Mount hole upper-left"
+    },
+    {
+      "id": "hole.ur",
+      "type": "circular_hole",
+      "parent": "base",
+      "datum": "datum.part.origin",
+      "x_mm": 360,
+      "y_mm": 210,
+      "diameter_mm": 10,
+      "label": "Mount hole upper-right"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "lock.hole.ll",
+      "type": "lock_position",
+      "feature": "hole.ll",
+      "datum": "datum.part.origin",
+      "x_mm": 40,
+      "y_mm": 40,
+      "source_measurements": [
+        "meas.pan.hole.x",
+        "meas.pan.hole.y"
+      ]
+    },
+    {
+      "id": "lock.hole.lr",
+      "type": "lock_position",
+      "feature": "hole.lr",
+      "datum": "datum.part.origin",
+      "x_mm": 360,
+      "y_mm": 40,
+      "source_measurements": [
+        "meas.pan.spacing.x",
+        "meas.pan.hole.y"
+      ]
+    },
+    {
+      "id": "lock.hole.ul",
+      "type": "lock_position",
+      "feature": "hole.ul",
+      "datum": "datum.part.origin",
+      "x_mm": 40,
+      "y_mm": 210,
+      "source_measurements": [
+        "meas.pan.hole.x",
+        "meas.pan.spacing.y"
+      ]
+    },
+    {
+      "id": "lock.hole.ur",
+      "type": "lock_position",
+      "feature": "hole.ur",
+      "datum": "datum.part.origin",
+      "x_mm": 360,
+      "y_mm": 210,
+      "source_measurements": [
+        "meas.pan.spacing.x",
+        "meas.pan.spacing.y"
+      ]
+    }
+  ],
+  "rules": {
+    "min_hole_edge_ligament_mm": 3,
+    "min_hole_to_bend_mm": 4
+  }
+}

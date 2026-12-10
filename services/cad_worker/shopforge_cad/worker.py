@@ -27,7 +27,8 @@ from .runner import DEFAULT_TIMEOUT_S, WarmRunner
 
 log = logging.getLogger("shopforge.cad_worker")
 
-MEDIA = {"step": ("step", "model/step"), "dxf": ("dxf", "image/vnd.dxf"), "glb": ("glb", "model/gltf-binary"), "selection_map": ("json", "application/json")}
+MEDIA = {"step": ("step", "model/step"), "dxf": ("dxf", "image/vnd.dxf"), "glb": ("glb", "model/gltf-binary"), "selection_map": ("json", "application/json"),
+         "pdf": ("pdf", "application/pdf"), "manifest": ("json", "application/json")}
 MAX_ATTEMPTS = 3
 
 
@@ -36,9 +37,11 @@ def claim(conn) -> dict | None:
         row = conn.execute(
             """UPDATE build_queue SET status='running', attempts=attempts+1, started_at=clock_timestamp(), worker=%s
                WHERE id = (SELECT id FROM build_queue WHERE status='queued' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1)
-               RETURNING id, preview_id, enqueued_at, started_at""", (socket.gethostname() + ":" + str(os.getpid()),)).fetchone()
-        if row:
+               RETURNING id, preview_id, release_id, enqueued_at, started_at""", (socket.gethostname() + ":" + str(os.getpid()),)).fetchone()
+        if row and row["preview_id"]:
             conn.execute("UPDATE previews SET status='running' WHERE id=%s AND status='queued'", (row["preview_id"],))
+        elif row:
+            conn.execute("UPDATE releases SET status='building', attempts=attempts+1 WHERE id=%s AND status='queued'", (row["release_id"],))
     return row
 
 
@@ -46,11 +49,17 @@ def requeue_stale(conn, grace_s: float) -> int:
     with conn.transaction():
         cur = conn.execute(
             """UPDATE build_queue SET status = CASE WHEN attempts >= %s THEN 'done' ELSE 'queued' END
-               WHERE status='running' AND started_at < clock_timestamp() - make_interval(secs => %s) RETURNING preview_id, status""",
+               WHERE status='running' AND started_at < clock_timestamp() - make_interval(secs => %s) RETURNING preview_id, release_id, status""",
             (MAX_ATTEMPTS, grace_s))
         rows = cur.fetchall()
         for r in rows:
-            if r["status"] == "done":
+            if r["release_id"]:
+                if r["status"] == "done":
+                    conn.execute("""UPDATE releases SET status='failed', errors=%s WHERE id=%s AND status IN ('queued','building')""",
+                                 (Jsonb([{"code": "RELEASE_ABANDONED", "message": "worker stopped during export too many times"}]), r["release_id"]))
+                else:
+                    conn.execute("UPDATE releases SET status='queued' WHERE id=%s AND status='building'", (r["release_id"],))
+            elif r["status"] == "done":
                 conn.execute("""UPDATE previews SET status='failed', finished_at=now(),
                                 errors=%s WHERE id=%s AND status IN ('queued','running')""",
                              (Jsonb([{"code": "REBUILD_ABANDONED", "message": "worker stopped during rebuild too many times"}]), r["preview_id"]))
@@ -59,11 +68,23 @@ def requeue_stale(conn, grace_s: float) -> int:
     return len(rows)
 
 
+def load_recipe(conn, defn: dict) -> dict | None:
+    ref = defn.get("bend_recipe")
+    if not ref:
+        return None
+    row = conn.execute("SELECT body FROM bend_recipes WHERE id=%s AND version=%s", (ref["id"], ref["version"])).fetchone()
+    return row["body"] if row else None
+
+
 def process(conn, store: LocalObjectStore, runner: WarmRunner, item: dict) -> dict:
+    if item.get("release_id"):
+        from .release import process_release
+        return process_release(conn, store, runner, item)
     pv = conn.execute("SELECT * FROM previews WHERE id=%s", (item["preview_id"],)).fetchone()
     job_id = str(pv["job_id"])
     with tempfile.TemporaryDirectory(prefix="shopforge-build-") as out:
-        res = runner.run({"definition": pv["proposed_definition"], "out_dir": out, "label": pv["revision_label"]})
+        res = runner.run({"definition": pv["proposed_definition"], "recipe": load_recipe(conn, pv["proposed_definition"]),
+                          "out_dir": out, "label": pv["revision_label"]})
         manifest = {}
         if res["status"] == "succeeded":
             for kind, fname in res["files"].items():
@@ -72,7 +93,7 @@ def process(conn, store: LocalObjectStore, runner: WarmRunner, item: dict) -> di
                 manifest[kind] = {"sha256": sha, "object_key": key, "bytes": size, "media_type": media, "ext": ext}
     timings = res.get("timings_ms", {})
     timings["queue_wait_ms"] = round((item["started_at"] - item["enqueued_at"]).total_seconds() * 1000, 2)
-    build_result = {k: res.get(k) for k in ("status", "checks", "conflicts", "selection_map", "profile")} | {"timings_ms": timings}
+    build_result = {k: res.get(k) for k in ("status", "checks", "conflicts", "selection_map", "profile", "flat")} | {"timings_ms": timings}
     with conn.transaction():
         for kind, m in manifest.items():
             conn.execute("""INSERT INTO artifacts (job_id, sha256, kind, object_key, bytes, media_type)
@@ -101,7 +122,8 @@ def process(conn, store: LocalObjectStore, runner: WarmRunner, item: dict) -> di
 
 
 def _measurement_ids(defn: dict) -> list[str]:
-    return sorted({m for c in defn.get("constraints", []) for m in c.get("source_measurements", [])})
+    from shopforge_contracts.model import measurement_refs
+    return measurement_refs(defn)
 
 
 def main() -> None:

@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.types.json import Jsonb
 
-from shopforge_contracts.model import EditError, apply_operations, check_definition, dimension_diff, lock_report
+from shopforge_contracts.model import EditError, apply_operations, check_definition, dimension_diff, lock_report, measurement_refs
 from shopforge_contracts.schemas import schema_errors
 from shopforge_contracts.storage import LocalObjectStore
 
@@ -24,6 +24,19 @@ from .config import OBJECT_ROOT, WEB_DIST
 
 log = logging.getLogger("shopforge.api")
 FILE_KINDS = {"step", "dxf", "glb", "selection_map"}
+RELEASE_KINDS = {"pdf", "dxf", "step", "manifest"}
+
+
+def recipe_lookup(conn):
+    def look(rid: str, version: int):
+        row = conn.execute("SELECT body FROM bend_recipes WHERE id=%s AND version=%s", (rid, version)).fetchone()
+        return row["body"] if row else None
+    return look
+
+
+def recipe_for(conn, defn: dict):
+    ref = defn.get("bend_recipe")
+    return recipe_lookup(conn)(ref["id"], ref["version"]) if ref else None
 
 
 @asynccontextmanager
@@ -58,6 +71,7 @@ def _revision_out(r: dict) -> dict:
     return {"id": str(r["id"]), "job_id": str(r["job_id"]), "number": r["number"], "parent_id": r["parent_id"] and str(r["parent_id"]),
             "state": r["state"], "part_definition": r["part_definition"], "measurement_ids": r["measurement_ids"],
             "build_status": r["build_status"], "checks": r["build_result"].get("checks"), "selection_map": r["build_result"].get("selection_map"),
+            "flat": r["build_result"].get("flat"),
             "profile": r["build_result"].get("profile"), "timings_ms": r["build_result"].get("timings_ms"),
             "lock_report": lock_report(r["part_definition"]),
             "artifacts": {k: {"sha256": v["sha256"], "bytes": v["bytes"], "media_type": v["media_type"]} for k, v in r["artifact_manifest"].items()},
@@ -70,7 +84,7 @@ def _preview_out(p: dict) -> dict:
     return {"id": str(p["id"]), "job_id": str(p["job_id"]), "base_revision_id": p["base_revision_id"] and str(p["base_revision_id"]),
             "kind": p["kind"], "source": p["source"], "status": p["status"], "operations": p["operations"],
             "normalized_inputs": p["normalized_inputs"], "dimension_changes": p["dimension_changes"], "lock_report": p["lock_report"],
-            "proposed_definition": p["proposed_definition"], "errors": p["errors"], "checks": br.get("checks"),
+            "proposed_definition": p["proposed_definition"], "errors": p["errors"], "checks": br.get("checks"), "flat": br.get("flat"),
             "selection_map": br.get("selection_map"), "profile": br.get("profile"), "timings_ms": br.get("timings_ms"),
             "artifacts": {k: {"sha256": v["sha256"], "bytes": v["bytes"]} for k, v in (p["artifact_manifest"] or {}).items()},
             "applied_revision_id": p["applied_revision_id"] and str(p["applied_revision_id"]),
@@ -80,13 +94,14 @@ def _preview_out(p: dict) -> dict:
 def create_job(conn, user_id: str, body: dict) -> tuple[str, str]:
     """Create a job, its members and measurements, and queue the seed build."""
     defn = body["part_definition"]
-    errs = check_definition(defn)
+    errs = check_definition(defn, recipe_for(conn, defn))
     if errs:
         raise HTTPException(422, {"code": "INVALID_PART_DEFINITION", "errors": errs})
     job_id, pv_id = uuid.uuid4(), uuid.uuid4()
     with conn.transaction():
-        conn.execute("INSERT INTO jobs (id, shop_id, site_id, asset_label, display_units, datum) VALUES (%s,%s,%s,%s,%s,%s)",
-                     (job_id, body["shop_id"], body["site_id"], body["asset_label"], body.get("display_units", "mm"), Jsonb(defn["datums"][0])))
+        conn.execute("INSERT INTO jobs (id, shop_id, site_id, asset_label, display_units, datum, is_synthetic) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                     (job_id, body["shop_id"], body["site_id"], body["asset_label"], body.get("display_units", "mm"), Jsonb(defn["datums"][0]),
+                      bool(body.get("is_synthetic", False))))
         members = {user_id: ["view", "capture", "draft", "release"]}
         for m in body.get("members", []):
             members[m["user_id"]] = m["roles"]
@@ -145,10 +160,18 @@ def get_job(job_id: str, user=Depends(current_user)):
         j = conn.execute("SELECT * FROM jobs WHERE id=%s", (jid,)).fetchone()
         meas = conn.execute("SELECT id, label, entered_text, entered_unit, normalized_mm, tolerance_mm, source_type, verification_status, author FROM measurements WHERE job_id=%s ORDER BY id", (jid,)).fetchall()
         revs = conn.execute("SELECT id, number, state, created_by, created_at FROM revisions WHERE job_id=%s ORDER BY number", (jid,)).fetchall()
+        recipes = conn.execute("SELECT id, version, status, body->>'material' AS material, (body->>'thickness_mm')::float AS thickness_mm FROM bend_recipes ORDER BY id, version").fetchall()
         seed = conn.execute("SELECT id, status, errors FROM previews WHERE job_id=%s AND kind='seed'", (jid,)).fetchone()
+    with db.pool().connection() as conn:
+        rels = conn.execute("""SELECT r.id, r.status, r.revision_id, v.number AS revision_number, r.superseded_by, r.published_at, r.created_at
+                               FROM releases r JOIN revisions v ON v.id=r.revision_id WHERE r.job_id=%s ORDER BY r.created_at""", (jid,)).fetchall()
     return {"id": str(j["id"]), "shop_id": j["shop_id"], "site_id": j["site_id"], "asset_label": j["asset_label"], "display_units": j["display_units"],
+            "is_synthetic": j["is_synthetic"],
+            "releases": [{"id": str(r["id"]), "status": r["status"], "revision_id": str(r["revision_id"]), "revision_number": r["revision_number"],
+                          "current": r["status"] == "published" and r["superseded_by"] is None,
+                          "published_at": r["published_at"] and r["published_at"].isoformat()} for r in rels],
             "datum": j["datum"], "current_revision_id": j["current_revision_id"] and str(j["current_revision_id"]), "your_roles": roles,
-            "measurements": meas, "revisions": [{**r, "id": str(r["id"]), "created_at": r["created_at"].isoformat()} for r in revs],
+            "measurements": meas, "recipes": recipes, "revisions": [{**r, "id": str(r["id"]), "created_at": r["created_at"].isoformat()} for r in revs],
             "seed": seed and {"preview_id": str(seed["id"]), "status": seed["status"], "errors": seed["errors"]}}
 
 
@@ -182,7 +205,7 @@ def post_preview(job_id: str, body: dict = Body(...), user=Depends(current_user)
         pv_id = uuid.uuid4()
         label = f"{base['part_definition']['part_id']} r{base['number'] + 1} draft"
         try:
-            new_def, normalized = apply_operations(base["part_definition"], body["operations"])
+            new_def, normalized = apply_operations(base["part_definition"], body["operations"], recipe_lookup(conn))
             status, errors = "queued", []
             diff, locks = dimension_diff(base["part_definition"], new_def), lock_report(new_def)
         except EditError as e:
@@ -240,13 +263,13 @@ def apply_preview(preview_id: str, user=Depends(current_user)):
                             "current_revision": _revision_out(cur), "proposed_operations": p["operations"]}
             else:
                 conflict = None
-                base = conn.execute("SELECT number, measurement_ids FROM revisions WHERE id=%s", (p["base_revision_id"],)).fetchone()
+                base = conn.execute("SELECT number FROM revisions WHERE id=%s", (p["base_revision_id"],)).fetchone()
                 rev_id = uuid.uuid4()
                 build_result = p["build_result"]
                 conn.execute("""INSERT INTO revisions (id, job_id, number, parent_id, part_definition, measurement_ids, build_status, build_result,
                                   artifact_manifest, change_set, preview_id, created_by)
                                 VALUES (%s,%s,%s,%s,%s,%s,'succeeded',%s,%s,%s,%s,%s)""",
-                             (rev_id, job["id"], base["number"] + 1, p["base_revision_id"], Jsonb(p["proposed_definition"]), base["measurement_ids"],
+                             (rev_id, job["id"], base["number"] + 1, p["base_revision_id"], Jsonb(p["proposed_definition"]), measurement_refs(p["proposed_definition"]),
                               Jsonb(build_result), Jsonb(p["artifact_manifest"]),
                               Jsonb({"operations": p["operations"], "normalized_inputs": p["normalized_inputs"], "dimension_changes": p["dimension_changes"], "source": p["source"]}),
                               p["id"], user["id"]))
@@ -259,8 +282,8 @@ def apply_preview(preview_id: str, user=Depends(current_user)):
     return {"revision": _revision_out(rev), "idempotent_replay": False}
 
 
-def _download(conn, job_id, manifest: dict, kind: str, filename_stem: str, user) -> dict:
-    if kind not in FILE_KINDS or kind not in (manifest or {}):
+def _download(conn, job_id, manifest: dict, kind: str, filename_stem: str, user, kinds=FILE_KINDS) -> dict:
+    if kind not in kinds or kind not in (manifest or {}):
         raise HTTPException(404, {"code": "NOT_FOUND", "message": f"no {kind} artifact"})
     a = manifest[kind]
     fname = f"{filename_stem}.{a['ext']}"
@@ -296,6 +319,146 @@ def get_file(token: str):
     if not a:
         raise HTTPException(404, {"code": "NOT_FOUND", "message": "artifact not found"})
     return FileResponse(store.path(a["object_key"]), media_type=d["m"], filename=d["f"], headers={"Cache-Control": "private, no-store"})
+
+
+# ------------------------------------------------------------------ review and release
+def _canonical_sha(obj) -> str:
+    import hashlib, json
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _review_binding(conn, rev: dict) -> tuple[dict, list[dict]]:
+    """What an approval binds to, plus problems that block approval."""
+    problems = []
+    meas = conn.execute("""SELECT id, normalized_mm, entered_text, entered_unit, source_type, verification_status
+                           FROM measurements WHERE job_id=%s AND id = ANY(%s) ORDER BY id""", (rev["job_id"], rev["measurement_ids"])).fetchall()
+    found = {m["id"] for m in meas}
+    for mid in rev["measurement_ids"]:
+        if mid not in found:
+            problems.append({"code": "MISSING_MEASUREMENT", "message": f"source measurement {mid} not found"})
+    for m in meas:
+        if m["verification_status"] != "verified":
+            problems.append({"code": "UNVERIFIED_MEASUREMENT", "message": f"{m['id']} is {m['verification_status']}", "measurement_id": m["id"]})
+    defn = rev["part_definition"]
+    recipe = recipe_for(conn, defn)
+    if defn.get("bend_recipe") and recipe is None:
+        problems.append({"code": "RECIPE_UNAVAILABLE", "message": "bend recipe not found"})
+    if recipe and recipe["status"] == "retired":
+        problems.append({"code": "RECIPE_RETIRED", "message": f"recipe {recipe['id']} v{recipe['version']} is retired"})
+    binding = {"revision_id": str(rev["id"]), "revision_number": rev["number"], "definition_sha256": _canonical_sha(defn),
+               "measurements": [dict(m) for m in meas],
+               "bend_recipe": recipe and {"id": recipe["id"], "version": recipe["version"], "status": recipe["status"], "body_sha256": _canonical_sha(recipe)},
+               "artifacts": {k: rev["artifact_manifest"][k]["sha256"] for k in ("step", "dxf")}}
+    return binding, problems
+
+
+@app.post("/api/jobs/{job_id}/revisions/{revision_id}/review", status_code=201)
+def review_revision(job_id: str, revision_id: str, body: dict = Body(default={}), user=Depends(current_user)):
+    """Shop lead approves this exact revision, its source measurements and its bend recipe version."""
+    jid, rid = _uuid(job_id), _uuid(revision_id)
+    with db.pool().connection() as conn:
+        require_role(conn, jid, user, "release")
+        with conn.transaction():
+            job = conn.execute("SELECT * FROM jobs WHERE id=%s FOR UPDATE", (jid,)).fetchone()
+            rev = conn.execute("SELECT * FROM revisions WHERE id=%s AND job_id=%s", (rid, jid)).fetchone()
+            if not rev:
+                raise HTTPException(404, {"code": "NOT_FOUND", "message": "revision not found"})
+            if rev["id"] != job["current_revision_id"]:
+                raise HTTPException(409, {"code": "NOT_CURRENT", "message": f"r{rev['number']} is not the current draft"})
+            if rev["state"] != "draft":
+                raise HTTPException(409, {"code": "ALREADY_REVIEWED", "message": f"r{rev['number']} is {rev['state']}"})
+            binding, problems = _review_binding(conn, rev)
+            recipe = binding["bend_recipe"]
+            if recipe and recipe["status"] == "synthetic" and not job["is_synthetic"]:
+                problems.append({"code": "SYNTHETIC_RECIPE", "message": "synthetic recipes can only be released in synthetic (demo) jobs"})
+            if problems:
+                raise HTTPException(422, {"code": "REVIEW_BLOCKED", "message": "fix these before approving", "errors": problems})
+            review_id = uuid.uuid4()
+            conn.execute("INSERT INTO revision_reviews (id, job_id, revision_id, reviewer, binding, notes) VALUES (%s,%s,%s,%s,%s,%s)",
+                         (review_id, jid, rid, user["id"], Jsonb(binding), str(body.get("notes", ""))[:2000]))
+            conn.execute("UPDATE revisions SET state='reviewed' WHERE id=%s", (rid,))
+            _event(conn, jid, user["id"], "revision_reviewed", {"revision_id": str(rid), "review_id": str(review_id)})
+    return {"review_id": str(review_id), "revision_id": str(rid), "state": "reviewed", "binding": binding}
+
+
+def _release_out(r: dict) -> dict:
+    published = r["status"] == "published"
+    man = {k: v for k, v in (r["manifest"] or {}).items() if k != "_objects"} if published else None
+    return {"id": str(r["id"]), "job_id": str(r["job_id"]), "revision_id": str(r["revision_id"]), "review_id": str(r["review_id"]),
+            "request_key": r["request_key"], "status": r["status"], "attempts": r["attempts"], "errors": r["errors"],
+            "manifest": man, "manifest_sha256": r["manifest_sha256"] if published else None,
+            "current": published and r["superseded_by"] is None, "superseded_by": r["superseded_by"] and str(r["superseded_by"]),
+            "files": sorted(RELEASE_KINDS) if published else [], "created_at": r["created_at"].isoformat(),
+            "published_at": r["published_at"] and r["published_at"].isoformat()}
+
+
+@app.post("/api/revisions/{revision_id}/releases", status_code=202)
+def create_release(revision_id: str, body: dict = Body(...), user=Depends(current_user)):
+    """Request the shop packet for a reviewed revision. request_key makes retries safe:
+    the same key returns (or, after a failure, re-runs) the same release."""
+    key = body.get("request_key")
+    if not isinstance(key, str) or not (1 <= len(key) <= 100):
+        raise HTTPException(422, {"code": "MISSING_FIELD", "message": "request_key (1-100 chars) is required"})
+    rid = _uuid(revision_id)
+    with db.pool().connection() as conn:
+        rev = conn.execute("SELECT * FROM revisions WHERE id=%s", (rid,)).fetchone()
+        if not rev:
+            raise HTTPException(404, {"code": "NOT_FOUND", "message": "revision not found"})
+        require_role(conn, rev["job_id"], user, "release")
+        with conn.transaction():
+            conn.execute("SELECT id FROM jobs WHERE id=%s FOR UPDATE", (rev["job_id"],))
+            existing = conn.execute("SELECT * FROM releases WHERE job_id=%s AND request_key=%s", (rev["job_id"], key)).fetchone()
+            if existing:
+                if existing["revision_id"] != rid:
+                    raise HTTPException(409, {"code": "KEY_REUSED", "message": "request_key already used for another revision"})
+                if existing["status"] == "failed":
+                    conn.execute("UPDATE releases SET status='queued', errors='[]' WHERE id=%s", (existing["id"],))
+                    conn.execute("""INSERT INTO build_queue (release_id) VALUES (%s)
+                                    ON CONFLICT (release_id) DO UPDATE SET status='queued', attempts=0, enqueued_at=clock_timestamp(), started_at=NULL, finished_at=NULL""", (existing["id"],))
+                    conn.execute("NOTIFY build_queue")
+                    _event(conn, rev["job_id"], user["id"], "release_retried", {"release_id": str(existing["id"])})
+                r = conn.execute("SELECT * FROM releases WHERE id=%s", (existing["id"],)).fetchone()
+                return _release_out(r)
+            if rev["state"] != "reviewed":
+                raise HTTPException(409, {"code": "NOT_REVIEWED", "message": f"r{rev['number']} is {rev['state']}; a shop lead must review this exact revision first"})
+            review = conn.execute("SELECT * FROM revision_reviews WHERE revision_id=%s", (rid,)).fetchone()
+            binding, problems = _review_binding(conn, rev)
+            if problems or _canonical_sha(binding) != _canonical_sha(review["binding"]):
+                raise HTTPException(409, {"code": "REVIEW_STALE", "message": "measurements or recipe changed since the review", "errors": problems})
+            rel_id = uuid.uuid4()
+            conn.execute("""INSERT INTO releases (id, job_id, revision_id, review_id, request_key, status, requested_by)
+                            VALUES (%s,%s,%s,%s,%s,'queued',%s)""", (rel_id, rev["job_id"], rid, review["id"], key, user["id"]))
+            conn.execute("INSERT INTO build_queue (release_id) VALUES (%s)", (rel_id,))
+            conn.execute("NOTIFY build_queue")
+            _event(conn, rev["job_id"], user["id"], "release_requested", {"release_id": str(rel_id), "revision_id": str(rid)})
+        r = conn.execute("SELECT * FROM releases WHERE id=%s", (rel_id,)).fetchone()
+    return _release_out(r)
+
+
+@app.get("/api/releases/{release_id}")
+def get_release(release_id: str, user=Depends(current_user)):
+    with db.pool().connection() as conn:
+        r = conn.execute("SELECT * FROM releases WHERE id=%s", (_uuid(release_id),)).fetchone()
+        if not r:
+            raise HTTPException(404, {"code": "NOT_FOUND", "message": "release not found"})
+        require_role(conn, r["job_id"], user, "view")
+    return _release_out(r)
+
+
+@app.get("/api/releases/{release_id}/files/{kind}")
+def release_file_url(release_id: str, kind: str, user=Depends(current_user)):
+    with db.pool().connection() as conn:
+        r = conn.execute("SELECT r.*, v.number, v.part_definition FROM releases r JOIN revisions v ON v.id=r.revision_id WHERE r.id=%s", (_uuid(release_id),)).fetchone()
+        if not r:
+            raise HTTPException(404, {"code": "NOT_FOUND", "message": "release not found"})
+        require_role(conn, r["job_id"], user, "view")
+        if r["status"] != "published":
+            raise HTTPException(409, {"code": "NOT_PUBLISHED", "message": f"release is {r['status']}; no packet files are available"})
+        if kind not in RELEASE_KINDS:
+            raise HTTPException(404, {"code": "NOT_FOUND", "message": f"no {kind} in the packet"})
+        objs = r["manifest"]["_objects"]
+        stem = f"{r['part_definition']['part_id']}-r{r['number']}-released"
+        return _download(conn, r["job_id"], objs, kind, stem if kind != "manifest" else f"{stem}-manifest", user, RELEASE_KINDS)
 
 
 if WEB_DIST.is_dir():

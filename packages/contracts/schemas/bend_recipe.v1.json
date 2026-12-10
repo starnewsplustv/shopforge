@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shopforge.local/schemas/bend_recipe.v1.json",
+  "title": "ShopForge bend recipe v1",
+  "description": "A versioned shop recipe for one material, thickness and tool set. Immutable once stored: a change is a new version.",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "id", "version", "status", "material", "thickness_mm", "inside_radius_mm", "method", "supported_angles_deg", "tooling", "source"],
+  "properties": {
+    "schema": {"const": "shopforge.bend_recipe/1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"},
+    "version": {"type": "integer", "minimum": 1},
+    "status": {"enum": ["synthetic", "proposed", "approved", "retired"]},
+    "material": {"type": "string"},
+    "thickness_mm": {"type": "number", "exclusiveMinimum": 0},
+    "inside_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+    "method": {"enum": ["k_factor", "bend_deduction"]},
+    "k_factor": {"type": "number", "minimum": 0, "maximum": 0.5},
+    "bend_deduction_90_mm": {"type": "number", "exclusiveMinimum": 0, "description": "Measured bend deduction for one 90 degree bend, outside setback basis."},
+    "supported_angles_deg": {"type": "array", "items": {"enum": [90]}, "minItems": 1},
+    "tooling": {"type": "object", "additionalProperties": false, "required": ["punch", "die"],
+      "properties": {"punch": {"type": "string"}, "die": {"type": "string"}, "notes": {"type": "string"}}},
+    "source": {"type": "string"}
+  },
+  "allOf": [
+    {"if": {"properties": {"method": {"const": "k_factor"}}}, "then": {"required": ["k_factor"]}},
+    {"if": {"properties": {"method": {"const": "bend_deduction"}}}, "then": {"required": ["bend_deduction_90_mm"]}}
+  ]
+}

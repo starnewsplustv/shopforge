@@ -20,4 +20,4 @@ The known-length test uses a 100 × 40 × 3 mm plate with one off-centre Ø6 hol
 
 ## Dimension references
 
-Plate width and height are outside dimensions of the blank. Hole positions are centre coordinates from the part datum. Bend dimensions (inside/outside/tangent) arrive with milestone 2.
+Plate width and height are outside dimensions of the blank. Hole positions are centre coordinates from the part datum. Pans: base length/width and flange heights are OUTSIDE (mold-line) dimensions. Inside bend radius comes from the recipe. Bend lines in the DXF and PDF are the centre of the bend allowance zone. Outside setback OSSB = R + T for 90 deg.

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "meas.pan.hole.x",
+    "label": "Outside -X face to lower-left hole centre",
+    "entered_text": "40",
+    "entered_unit": "mm",
+    "normalized_mm": 40,
+    "tolerance_mm": 0.5,
+    "source_type": "manual_caliper",
+    "verification_status": "verified",
+    "author": "synthetic-tech"
+  },
+  {
+    "id": "meas.pan.hole.y",
+    "label": "Outside -Y face to lower-left hole centre",
+    "entered_text": "40",
+    "entered_unit": "mm",
+    "normalized_mm": 40,
+    "tolerance_mm": 0.5,
+    "source_type": "manual_caliper",
+    "verification_status": "verified",
+    "author": "synthetic-tech"
+  },
+  {
+    "id": "meas.pan.spacing.x",
+    "label": "Mount hole spacing X",
+    "entered_text": "320",
+    "entered_unit": "mm",
+    "normalized_mm": 320,
+    "tolerance_mm": 0.5,
+    "source_type": "manual_tape",
+    "verification_status": "verified",
+    "author": "synthetic-tech"
+  },
+  {
+    "id": "meas.pan.spacing.y",
+    "label": "Mount hole spacing Y",
+    "entered_text": "170",
+    "entered_unit": "mm",
+    "normalized_mm": 170,
+    "tolerance_mm": 0.5,
+    "source_type": "manual_tape",
+    "verification_status": "verified",
+    "author": "synthetic-tech"
+  },
+  {
+    "id": "meas.pan.outside",
+    "label": "Space under conveyor for pan, X x Y (outside)",
+    "entered_text": "400 x 250",
+    "entered_unit": "mm",
+    "normalized_mm": 400,
+    "tolerance_mm": 2,
+    "source_type": "manual_tape",
+    "verification_status": "verified",
+    "author": "synthetic-tech"
+  }
+]

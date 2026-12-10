@@ -18,3 +18,15 @@
 16. **External model provider.** Shawn confirmed sending text or photos is acceptable. Not used in milestone 1; the numeric editor is the only edit path.
 17. **Logs.** Events record operation names, statuses, error codes and timings, not operation values, prompts or photos.
 18. **TypeScript 7** (native compiler) and Vite 8 were current at scaffold time; pinned exactly in `package-lock.json`.
+
+# Decisions (milestone 2)
+
+19. **Bend set.** 90 deg, flange up, open-relief corners only (flange ends stop one outside setback short of a flanged neighbour). Other angles, hems, and closed/welded corners are rejected by the schema.
+20. **Dimension basis.** Pan length/width and flange heights are outside (mold-line) dimensions; holes are centres from the datum. The flat pattern keeps the base flat region at its formed X/Y, so base holes have the same coordinates flat and formed.
+21. **Recipe.** Versioned and immutable in `bend_recipes`; a part references `id@version`. Methods: K-factor or measured bend deduction for 90 deg. Recipe thickness must equal part thickness. A recipe change is an edit (`set_bend_recipe`) and makes a new draft revision. The seeded recipes are synthetic placeholders.
+22. **Release checks.** Rebuild succeeds, kernel checks pass, flat blank equals its expected extents and area and is one piece, no duplicate contours, hole-to-bend tangent clearance (default 2T; synthetic pan uses 4 mm), all referenced measurements verified, approval binds revision + definition hash + measurement snapshot + recipe body hash + STEP/DXF hashes. Release re-checks that binding and refuses with `REVIEW_STALE` if anything moved.
+23. **Packet = reviewed bytes.** The release export rebuilds STEP and DXF and refuses (`RELEASE_MISMATCH`) unless they are byte-identical to the reviewed revision's files. PDF and manifest are added.
+24. **Atomic publish.** Files go to content-addressed storage first; one transaction flips the release to `published`, supersedes the previous release and revision. A failed export leaves `failed` with no files served (409 on download). Retrying with the same `request_key` re-runs the same release row.
+25. **Synthetic stays in demo.** Jobs carry `is_synthetic`; a synthetic recipe cannot be approved on a non-synthetic job, and the PDF and manifest say SYNTHETIC.
+26. **Reviewer may be the author.** Not blocked yet; Lawless should say whether a second person must approve.
+27. **PDF** is drawn with reportlab in invariant mode (deterministic bytes): flat pattern with overall blank dims, bend lines and notes, hole table from the datum, bend table (BA, BD, OSSB, tooling), formed section, title block with revision, state, recipe, reviewer, file hashes.

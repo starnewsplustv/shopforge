@@ -55,6 +55,14 @@ def _chain(edges: list[tuple[tuple[float, float], tuple[float, float]]]) -> list
             raise ValueError("outer profile is not a closed chain")
     if math.dist(loop[0], loop[-1]) < 1e-6:
         loop.pop()
+    # merge collinear neighbours so each straight side is one LINE
+    i = 0
+    while len(loop) > 3 and i < len(loop):
+        a, b, c = loop[i - 1], loop[i], loop[(i + 1) % len(loop)]
+        if abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-9:
+            loop.pop(i)
+        else:
+            i += 1
     return loop
 
 
@@ -62,12 +70,17 @@ def _r(v: float) -> float:
     return round(v, 9) + 0.0
 
 
-def profile(bp: BuiltPart) -> dict:
-    """Extract the cut profile from the exact top face."""
-    top = [f for f in bp.part.faces() if f.geom_type == GeomType.PLANE and f.normal_at().Z > 0.99]
-    if len(top) != 1:
-        raise ValueError(f"expected one top face, found {len(top)}")
-    top = top[0]
+def profile(bp: BuiltPart, face=None) -> dict:
+    """Extract the cut profile from a planar face: the flat blank if given, else the plate's top face."""
+    if face is None:
+        top = [f for f in bp.part.faces() if f.geom_type == GeomType.PLANE and f.normal_at().Z > 0.99]
+        if len(top) != 1:
+            raise ValueError(f"expected one top face, found {len(top)}")
+        face = top[0]
+    faces = face.faces()
+    if len(faces) != 1:
+        raise ValueError(f"flat blank is {len(faces)} pieces, expected 1")
+    top = faces[0]
     segs = []
     for e in top.outer_wire().edges():
         if e.geom_type != GeomType.LINE:
@@ -89,8 +102,9 @@ def profile(bp: BuiltPart) -> dict:
     return {"outer": _chain(segs), "circles": circles}
 
 
-def write_dxf(bp: BuiltPart, path: str, meta: dict) -> dict:
-    prof = profile(bp)
+def write_dxf(bp: BuiltPart, path: str, meta: dict, flat_face=None, bend_lines: list | None = None) -> dict:
+    prof = profile(bp, flat_face)
+    prof["bend_lines"] = [[[_r(a[0]), _r(a[1])], [_r(b[0]), _r(b[1])], note] for a, b, note in (bend_lines or [])]
     doc = ezdxf.new("R2000", setup=False)
     doc.units = ezdxf.units.MM
     doc.header["$INSUNITS"] = 4
@@ -106,6 +120,8 @@ def write_dxf(bp: BuiltPart, path: str, meta: dict) -> dict:
         msp.add_line(a, b, dxfattribs={"layer": "CUT"})
     for c in prof["circles"]:
         msp.add_circle(c["center"], c["radius"], dxfattribs={"layer": "CUT"})
+    for a, b, _note in prof["bend_lines"]:  # bend centre lines: marks only, never cut
+        msp.add_line(a, b, dxfattribs={"layer": "BEND"})
     doc.saveas(path)
     return prof
 

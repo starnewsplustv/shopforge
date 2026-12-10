@@ -2,31 +2,40 @@ export type Length = { value: number | string; unit: "mm" | "cm" | "m" | "in" };
 export type Operation =
   | { op: "resize_base"; feature_id: string; axis: "x" | "y"; size: Length; fixed_edge: "-x" | "+x" | "-y" | "+y" }
   | { op: "set_hole_diameter"; feature_id: string; diameter: Length }
-  | { op: "move_hole"; feature_id: string; x: Length; y: Length };
+  | { op: "move_hole"; feature_id: string; x: Length; y: Length }
+  | { op: "set_flange_height"; feature_id: string; height: Length }
+  | { op: "set_bend_recipe"; feature_id: string; recipe_id: string; version: number };
 
 export type Feature = {
-  id: string; type: "rectangular_base" | "circular_hole"; label?: string;
+  id: string; type: "rectangular_base" | "circular_hole" | "edge_flange"; label?: string; edge?: string; angle_deg?: number;
   x_min_mm?: number; y_min_mm?: number; width_mm?: number; height_mm?: number;
   x_mm?: number; y_mm?: number; diameter_mm?: number;
 };
-export type PartDefinition = { part_id: string; name: string; material: { name: string; thickness_mm: number }; features: Feature[]; constraints: { id: string; feature: string; x_mm: number; y_mm: number; source_measurements?: string[] }[] };
+export type Flat = { blank_size_mm: [number, number]; blank_extents_mm: number[]; bend_allowance_mm: number; bend_deduction_mm: number; setback_mm: number; recipe: { id: string; version: number } };
+export type Profile = { outer_vertices: [number, number][]; circles: { center: [number, number]; radius: number }[]; bend_lines: [[number, number], [number, number], string][] };
+export type PartDefinition = { part_id: string; name: string; bend_recipe?: { id: string; version: number }; material: { name: string; thickness_mm: number }; features: Feature[]; constraints: { id: string; feature: string; x_mm: number; y_mm: number; source_measurements?: string[] }[] };
 export type LockRow = { constraint_id: string; feature_id: string; locked_x_mm: number; locked_y_mm: number; actual_x_mm: number; actual_y_mm: number; held: boolean };
 export type Check = { check: string; passed: boolean };
 export type ApiError = { code: string; message: string; feature_id?: string };
 export type Revision = {
   id: string; number: number; state: string; part_definition: PartDefinition; lock_report: LockRow[]; checks: Check[];
   artifacts: Record<string, { sha256: string; bytes: number }>; change_set: { operations: Operation[]; dimension_changes: DimChange[]; normalized_inputs: NormInput[] };
-  timings_ms: Record<string, number>; created_by: string; created_at: string;
+  timings_ms: Record<string, number>; created_by: string; created_at: string; flat: Flat | null; profile: Profile | null;
 };
 export type DimChange = { feature_id: string; field: string; before_mm: number; after_mm: number };
 export type NormInput = { operation_index: number; field: string; entered: Length; normalized_mm: number };
 export type Preview = {
   id: string; base_revision_id: string; status: string; operations: Operation[]; normalized_inputs: NormInput[];
   dimension_changes: DimChange[]; lock_report: LockRow[]; errors: ApiError[]; checks: Check[] | null;
-  artifacts: Record<string, { sha256: string }>; timings_ms: Record<string, number> | null; applied_revision_id: string | null;
+  artifacts: Record<string, { sha256: string }>; timings_ms: Record<string, number> | null; applied_revision_id: string | null; flat: Flat | null;
 };
+export type Release = { id: string; status: string; errors: ApiError[]; current: boolean; files: string[]; attempts: number; request_key: string;
+  manifest: { files: { kind: string; name: string; sha256: string; bytes: number }[]; flat: Flat | null } | null };
+export type Recipe = { id: string; version: number; status: string; material: string; thickness_mm: number };
 export type Measurement = { id: string; label: string; entered_text: string; entered_unit: string; normalized_mm: number; tolerance_mm: number | null; source_type: string; verification_status: string };
-export type Job = { id: string; asset_label: string; current_revision_id: string | null; your_roles: string[]; measurements: Measurement[]; revisions: { id: string; number: number; created_by: string; created_at: string }[] };
+export type Job = { id: string; asset_label: string; current_revision_id: string | null; your_roles: string[]; measurements: Measurement[]; is_synthetic: boolean;
+  recipes: Recipe[]; revisions: { id: string; number: number; state: string; created_by: string; created_at: string }[];
+  releases: { id: string; status: string; revision_number: number; current: boolean; published_at: string | null }[] };
 
 export class HttpError extends Error {
   constructor(public status: number, public body: any) { super(body?.message ?? `HTTP ${status}`); }
@@ -55,9 +64,23 @@ export const api = {
   apply: (previewId: string) => call<{ revision: Revision }>("POST", `/previews/${previewId}/apply`),
   revisionFile: (jobId: string, revId: string, kind: string) =>
     call<{ url: string; filename: string; sha256: string; bytes: number }>("GET", `/jobs/${jobId}/revisions/${revId}/files/${kind}`),
+  review: (jobId: string, revId: string, notes: string) => call<{ review_id: string }>("POST", `/jobs/${jobId}/revisions/${revId}/review`, { notes }),
+  release: (revId: string, request_key: string) => call<Release>("POST", `/revisions/${revId}/releases`, { request_key }),
+  getRelease: (id: string) => call<Release>("GET", `/releases/${id}`),
+  releaseFile: (id: string, kind: string) => call<{ url: string; filename: string; sha256: string }>("GET", `/releases/${id}/files/${kind}`),
   previewFile: (previewId: string, kind: string) =>
     call<{ url: string; filename: string; sha256: string }>("GET", `/previews/${previewId}/files/${kind}`),
 };
+
+export async function waitForRelease(id: string, timeoutMs = 120000): Promise<Release> {
+  const t0 = performance.now();
+  for (;;) {
+    const r = await api.getRelease(id);
+    if (!["queued", "building"].includes(r.status)) return r;
+    if (performance.now() - t0 > timeoutMs) throw new Error("release timed out");
+    await new Promise((res) => setTimeout(res, 250));
+  }
+}
 
 export async function waitForPreview(id: string, timeoutMs = 60000): Promise<Preview> {
   const t0 = performance.now();

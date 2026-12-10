@@ -2,92 +2,352 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://shopforge.local/schemas/part_definition.v1.json",
   "title": "ShopForge part definition v1",
-  "description": "Versioned feature graph. All lengths are millimetres in the right-handed, Z-up part frame. The part datum is the origin of that frame.",
+  "description": "Versioned feature graph. All lengths are millimetres in the right-handed, Z-up part frame. The part datum is the origin of that frame. With edge flanges, the base width/height are OUTSIDE formed dimensions and flange height is the outside height from the bottom face of the base to the flange top edge.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "units", "frame", "part_id", "name", "datums", "material", "features", "constraints"],
+  "required": [
+    "schema",
+    "units",
+    "frame",
+    "part_id",
+    "name",
+    "datums",
+    "material",
+    "features",
+    "constraints"
+  ],
   "properties": {
-    "schema": {"const": "shopforge.part_definition/1"},
-    "units": {"const": "mm"},
-    "frame": {"const": "right-handed-z-up"},
-    "part_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"},
-    "name": {"type": "string", "maxLength": 200},
+    "schema": {
+      "const": "shopforge.part_definition/1"
+    },
+    "units": {
+      "const": "mm"
+    },
+    "frame": {
+      "const": "right-handed-z-up"
+    },
+    "part_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 200
+    },
     "datums": {
-      "type": "array", "minItems": 1,
+      "type": "array",
+      "minItems": 1,
       "items": {
-        "type": "object", "additionalProperties": false,
-        "required": ["id", "type", "x_mm", "y_mm", "z_mm", "label"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "x_mm",
+          "y_mm",
+          "z_mm",
+          "label"
+        ],
         "properties": {
-          "id": {"$ref": "#/$defs/id"},
-          "type": {"const": "point"},
-          "x_mm": {"type": "number"}, "y_mm": {"type": "number"}, "z_mm": {"type": "number"},
-          "label": {"type": "string"}
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "type": {
+            "const": "point"
+          },
+          "x_mm": {
+            "type": "number"
+          },
+          "y_mm": {
+            "type": "number"
+          },
+          "z_mm": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          }
         }
       }
     },
     "material": {
-      "type": "object", "additionalProperties": false,
-      "required": ["name", "thickness_mm"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "thickness_mm"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "thickness_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 50}
+        "name": {
+          "type": "string"
+        },
+        "thickness_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 50
+        }
       }
     },
     "features": {
-      "type": "array", "minItems": 1,
-      "items": {"oneOf": [{"$ref": "#/$defs/rectangular_base"}, {"$ref": "#/$defs/circular_hole"}]}
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/rectangular_base"
+          },
+          {
+            "$ref": "#/$defs/circular_hole"
+          },
+          {
+            "$ref": "#/$defs/edge_flange"
+          }
+        ]
+      }
     },
     "constraints": {
       "type": "array",
-      "items": {"$ref": "#/$defs/lock_position"}
+      "items": {
+        "$ref": "#/$defs/lock_position"
+      }
     },
     "rules": {
-      "type": "object", "additionalProperties": false,
+      "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "min_hole_edge_ligament_mm": {"type": "number", "minimum": 0}
+        "min_hole_edge_ligament_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_hole_to_bend_mm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Hole edge to bend tangent line on the base. Default 2 x thickness."
+        }
+      }
+    },
+    "bend_recipe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     }
   },
   "$defs": {
-    "id": {"type": "string", "pattern": "^[a-z][a-z0-9._+-]{0,63}$"},
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._+-]{0,63}$"
+    },
     "rectangular_base": {
-      "type": "object", "additionalProperties": false,
-      "required": ["id", "type", "datum", "x_min_mm", "y_min_mm", "width_mm", "height_mm"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "datum",
+        "x_min_mm",
+        "y_min_mm",
+        "width_mm",
+        "height_mm"
+      ],
       "properties": {
-        "id": {"$ref": "#/$defs/id"},
-        "type": {"const": "rectangular_base"},
-        "datum": {"$ref": "#/$defs/id"},
-        "x_min_mm": {"type": "number"},
-        "y_min_mm": {"type": "number"},
-        "width_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 3000},
-        "height_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 3000}
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "rectangular_base"
+        },
+        "datum": {
+          "$ref": "#/$defs/id"
+        },
+        "x_min_mm": {
+          "type": "number"
+        },
+        "y_min_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3000
+        },
+        "height_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3000
+        },
+        "source_measurements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Measurement IDs this dimension comes from; they must be verified before release."
+        }
       }
     },
     "circular_hole": {
-      "type": "object", "additionalProperties": false,
-      "required": ["id", "type", "parent", "datum", "x_mm", "y_mm", "diameter_mm"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "parent",
+        "datum",
+        "x_mm",
+        "y_mm",
+        "diameter_mm"
+      ],
       "properties": {
-        "id": {"$ref": "#/$defs/id"},
-        "type": {"const": "circular_hole"},
-        "parent": {"$ref": "#/$defs/id"},
-        "datum": {"$ref": "#/$defs/id"},
-        "x_mm": {"type": "number"},
-        "y_mm": {"type": "number"},
-        "diameter_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 500},
-        "label": {"type": "string"}
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "circular_hole"
+        },
+        "parent": {
+          "$ref": "#/$defs/id"
+        },
+        "datum": {
+          "$ref": "#/$defs/id"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "diameter_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 500
+        },
+        "label": {
+          "type": "string"
+        },
+        "source_measurements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Measurement IDs this dimension comes from; they must be verified before release."
+        }
       }
     },
     "lock_position": {
-      "type": "object", "additionalProperties": false,
-      "required": ["id", "type", "feature", "datum", "x_mm", "y_mm"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "feature",
+        "datum",
+        "x_mm",
+        "y_mm"
+      ],
       "properties": {
-        "id": {"$ref": "#/$defs/id"},
-        "type": {"const": "lock_position"},
-        "feature": {"$ref": "#/$defs/id"},
-        "datum": {"$ref": "#/$defs/id"},
-        "x_mm": {"type": "number"},
-        "y_mm": {"type": "number"},
-        "source_measurements": {"type": "array", "items": {"type": "string"}}
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "lock_position"
+        },
+        "feature": {
+          "$ref": "#/$defs/id"
+        },
+        "datum": {
+          "$ref": "#/$defs/id"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "source_measurements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "edge_flange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "parent",
+        "datum",
+        "edge",
+        "height_mm",
+        "angle_deg",
+        "direction"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "edge_flange"
+        },
+        "parent": {
+          "$ref": "#/$defs/id"
+        },
+        "datum": {
+          "$ref": "#/$defs/id"
+        },
+        "edge": {
+          "enum": [
+            "-x",
+            "+x",
+            "-y",
+            "+y"
+          ]
+        },
+        "height_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 500,
+          "description": "Outside height: bottom face of the base to the top edge of the flange."
+        },
+        "angle_deg": {
+          "enum": [
+            90
+          ],
+          "description": "Supported bend angles. Milestone 2 supports 90 only."
+        },
+        "direction": {
+          "enum": [
+            "up"
+          ]
+        },
+        "corner": {
+          "enum": [
+            "open_relief"
+          ],
+          "default": "open_relief",
+          "description": "Flange ends stop at the neighbouring bend's setback, leaving an open square corner."
+        },
+        "source_measurements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Measurement IDs this dimension comes from; they must be verified before release."
+        }
       }
     }
   }
