@@ -1,0 +1,368 @@
+{
+ "passed": true,
+ "steps": [
+  {
+   "step": "seeded r1 is 300x140x3 with four locked holes",
+   "passed": true,
+   "holes": [
+    [
+     "hole.ll",
+     25,
+     25
+    ],
+    [
+     "hole.lr",
+     275,
+     25
+    ],
+    [
+     "hole.ul",
+     25,
+     115
+    ],
+    [
+     "hole.ur",
+     275,
+     115
+    ]
+   ]
+  },
+  {
+   "step": "source measurements attached",
+   "passed": true,
+   "measurements": [
+    [
+     "meas.hole.ll.x",
+     "25",
+     "mm",
+     "manual_caliper"
+    ],
+    [
+     "meas.hole.ll.y",
+     "25",
+     "mm",
+     "manual_caliper"
+    ],
+    [
+     "meas.hole.spacing.x",
+     "250",
+     "mm",
+     "manual_tape"
+    ],
+    [
+     "meas.hole.spacing.y",
+     "90",
+     "mm",
+     "manual_tape"
+    ]
+   ]
+  },
+  {
+   "step": "preview: +X edge to X=360, -X datum fixed",
+   "passed": true,
+   "rebuild_roundtrip_ms": 147.6,
+   "dimension_changes": [
+    {
+     "field": "width_mm",
+     "after_mm": 360.0,
+     "before_mm": 300,
+     "feature_id": "base"
+    }
+   ],
+   "locks_held": 4
+  },
+  {
+   "step": "inch entry: 6 in normalizes to 152.4 mm",
+   "passed": true,
+   "normalized_inputs": [
+    {
+     "field": "size",
+     "entered": {
+      "unit": "in",
+      "value": 6
+     },
+     "normalized_mm": 152.4,
+     "operation_index": 0
+    }
+   ]
+  },
+  {
+   "step": "apply -> r2 360x140, holes unchanged",
+   "passed": true
+  },
+  {
+   "step": "conflicting apply refused; r2 intact",
+   "passed": true,
+   "http_status": 409,
+   "code": "STALE_PREVIEW"
+  },
+  {
+   "step": "preview shrink to 270 mm fails (right-hand holes outside)",
+   "passed": true,
+   "errors": [
+    "hole.lr extends 10.000 mm past the +x edge of the base",
+    "hole.ur extends 10.000 mm past the +x edge of the base"
+   ]
+  },
+  {
+   "step": "r2 still current after rejected preview",
+   "passed": true
+  },
+  {
+   "step": "reloaded job shows r2",
+   "passed": true
+  },
+  {
+   "step": "independent reader: step.parsed",
+   "passed": true
+  },
+  {
+   "step": "independent reader: step.length_unit_mm",
+   "passed": true
+  },
+  {
+   "step": "independent reader: step.single_solid",
+   "passed": true,
+   "solids": 1
+  },
+  {
+   "step": "independent reader: step.extents",
+   "passed": true,
+   "expected": [
+    0,
+    0,
+    0,
+    360,
+    140,
+    3
+   ],
+   "actual": [
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    140.0,
+    3.0
+   ]
+  },
+  {
+   "step": "independent reader: step.hole_circles",
+   "passed": true,
+   "expected": [
+    [
+     25,
+     25,
+     10
+    ],
+    [
+     25,
+     115,
+     10
+    ],
+    [
+     275,
+     25,
+     10
+    ],
+    [
+     275,
+     115,
+     10
+    ]
+   ],
+   "actual": [
+    [
+     25.0,
+     25.0,
+     10.0
+    ],
+    [
+     25.0,
+     115.0,
+     10.0
+    ],
+    [
+     275.0,
+     25.0,
+     10.0
+    ],
+    [
+     275.0,
+     115.0,
+     10.0
+    ]
+   ]
+  },
+  {
+   "step": "independent reader: step.cylindrical_surfaces",
+   "passed": true,
+   "radii": [
+    5.0,
+    5.0,
+    5.0,
+    5.0
+   ]
+  },
+  {
+   "step": "independent reader: dxf.insunits_mm",
+   "passed": true,
+   "insunits": 4
+  },
+  {
+   "step": "independent reader: dxf.generic_cam_profile",
+   "passed": true,
+   "acadver": "AC1015",
+   "entity_types": {
+    "LINE": 4,
+    "CIRCLE": 4
+   }
+  },
+  {
+   "step": "independent reader: dxf.one_closed_perimeter",
+   "passed": true,
+   "perimeters": 1
+  },
+  {
+   "step": "independent reader: dxf.perimeter_extents",
+   "passed": true,
+   "expected": [
+    0,
+    0,
+    360,
+    140
+   ],
+   "actual": [
+    0.0,
+    0.0,
+    360.0,
+    140.0
+   ]
+  },
+  {
+   "step": "independent reader: dxf.perimeter_area",
+   "passed": true,
+   "area_mm2": 50400.0
+  },
+  {
+   "step": "independent reader: dxf.hole_contours",
+   "passed": true,
+   "expected": [
+    [
+     25,
+     25,
+     10
+    ],
+    [
+     25,
+     115,
+     10
+    ],
+    [
+     275,
+     25,
+     10
+    ],
+    [
+     275,
+     115,
+     10
+    ]
+   ],
+   "actual": [
+    [
+     25.0,
+     25.0,
+     10.0
+    ],
+    [
+     25.0,
+     115.0,
+     10.0
+    ],
+    [
+     275.0,
+     25.0,
+     10.0
+    ],
+    [
+     275.0,
+     115.0,
+     10.0
+    ]
+   ]
+  },
+  {
+   "step": "independent reader: dxf.hole_areas_pi_r2",
+   "passed": true,
+   "areas_mm2": [
+    78.539816,
+    78.539816,
+    78.539816,
+    78.539816
+   ]
+  },
+  {
+   "step": "independent reader: dxf.all_cuts_on_CUT_layer",
+   "passed": true
+  },
+  {
+   "step": "independent reader: dxf.no_duplicate_cuts",
+   "passed": true,
+   "duplicate_circles": 0,
+   "unexpected": []
+  },
+  {
+   "step": "downloaded bytes match revision manifest",
+   "passed": true,
+   "step_sha256": "f143081dbad6e75da8743ec5f7c0791748eab75d5a2a4499ead24615521b60d7",
+   "dxf_sha256": "2720fde63c11149e53068d59253f5820cb821b7c7301923c2e75a6b914c73ea6",
+   "step_name": "conveyor-pan-mount-plate-r2-draft.step",
+   "dxf_name": "conveyor-pan-mount-plate-r2-draft.dxf"
+  },
+  {
+   "step": "p95 preview round trip < 2000 ms (plate, warm worker)",
+   "passed": true,
+   "preview_roundtrip_ms": {
+    "n": 20,
+    "median": 228.85000000000002,
+    "p95": 517.675,
+    "max": 528.1
+   },
+   "worker_breakdown_ms_median": {
+    "queue_wait_ms": 2.16,
+    "kernel_and_checks": 68.47,
+    "step": 15.705,
+    "dxf": 11.735,
+    "glb": 62.760000000000005,
+    "process_wall": 177.265
+   },
+   "healthz_during_rebuild_ms": {
+    "n": 18,
+    "max": 16.0,
+    "median": 2.1
+   }
+  }
+ ],
+ "performance": {
+  "preview_roundtrip_ms": {
+   "n": 20,
+   "median": 228.85000000000002,
+   "p95": 517.675,
+   "max": 528.1
+  },
+  "worker_breakdown_ms_median": {
+   "queue_wait_ms": 2.16,
+   "kernel_and_checks": 68.47,
+   "step": 15.705,
+   "dxf": 11.735,
+   "glb": 62.760000000000005,
+   "process_wall": 177.265
+  },
+  "healthz_during_rebuild_ms": {
+   "n": 18,
+   "max": 16.0,
+   "median": 2.1
+  }
+ },
+ "ran_at": "2026-12-10T04:07:26+00:00"
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shopforge.local/schemas/preview_request.v1.json",
+  "title": "POST /jobs/{jobId}/previews body",
+  "type": "object", "additionalProperties": false,
+  "required": ["base_revision_id", "operations"],
+  "properties": {
+    "base_revision_id": {"type": "string", "format": "uuid"},
+    "operations": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"$ref": "operation.v1.json"}},
+    "source": {"enum": ["numeric", "drag", "prompt"], "default": "numeric"}
+  }
+}

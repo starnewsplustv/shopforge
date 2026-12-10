@@ -1,0 +1,21 @@
+[project]
+name = "shopforge-api"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.166.0",
+  "uvicorn[standard]==0.56.0",
+  "psycopg[binary]==3.3.10",
+  "psycopg-pool==3.3.0",
+  "shopforge-contracts",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["shopforge_api"]
+
+[tool.setuptools.package-data]
+shopforge_api = []

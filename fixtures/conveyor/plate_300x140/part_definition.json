@@ -1,0 +1,25 @@
+{
+  "schema": "shopforge.part_definition/1",
+  "units": "mm",
+  "frame": "right-handed-z-up",
+  "part_id": "conveyor-pan-mount-plate",
+  "name": "Synthetic conveyor pan mounting plate 300x140x3",
+  "datums": [
+    {"id": "datum.part.origin", "type": "point", "x_mm": 0, "y_mm": 0, "z_mm": 0, "label": "Lower-left corner, fixed mounting datum"}
+  ],
+  "material": {"name": "A36 steel plate (synthetic)", "thickness_mm": 3},
+  "features": [
+    {"id": "base", "type": "rectangular_base", "datum": "datum.part.origin", "x_min_mm": 0, "y_min_mm": 0, "width_mm": 300, "height_mm": 140},
+    {"id": "hole.ll", "type": "circular_hole", "parent": "base", "datum": "datum.part.origin", "x_mm": 25,  "y_mm": 25,  "diameter_mm": 10, "label": "Mount hole lower-left"},
+    {"id": "hole.lr", "type": "circular_hole", "parent": "base", "datum": "datum.part.origin", "x_mm": 275, "y_mm": 25,  "diameter_mm": 10, "label": "Mount hole lower-right"},
+    {"id": "hole.ul", "type": "circular_hole", "parent": "base", "datum": "datum.part.origin", "x_mm": 25,  "y_mm": 115, "diameter_mm": 10, "label": "Mount hole upper-left"},
+    {"id": "hole.ur", "type": "circular_hole", "parent": "base", "datum": "datum.part.origin", "x_mm": 275, "y_mm": 115, "diameter_mm": 10, "label": "Mount hole upper-right"}
+  ],
+  "constraints": [
+    {"id": "lock.hole.ll", "type": "lock_position", "feature": "hole.ll", "datum": "datum.part.origin", "x_mm": 25,  "y_mm": 25,  "source_measurements": ["meas.hole.ll.x", "meas.hole.ll.y"]},
+    {"id": "lock.hole.lr", "type": "lock_position", "feature": "hole.lr", "datum": "datum.part.origin", "x_mm": 275, "y_mm": 25,  "source_measurements": ["meas.hole.spacing.x", "meas.hole.ll.y"]},
+    {"id": "lock.hole.ul", "type": "lock_position", "feature": "hole.ul", "datum": "datum.part.origin", "x_mm": 25,  "y_mm": 115, "source_measurements": ["meas.hole.ll.x", "meas.hole.spacing.y"]},
+    {"id": "lock.hole.ur", "type": "lock_position", "feature": "hole.ur", "datum": "datum.part.origin", "x_mm": 275, "y_mm": 115, "source_measurements": ["meas.hole.spacing.x", "meas.hole.spacing.y"]}
+  ],
+  "rules": {"min_hole_edge_ligament_mm": 3}
+}

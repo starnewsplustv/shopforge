@@ -1,0 +1,15 @@
+{
+  "valid": [
+    {"op": "resize_base", "feature_id": "base", "axis": "x", "size": {"value": 360, "unit": "mm"}, "fixed_edge": "-x"},
+    {"op": "resize_base", "feature_id": "base", "axis": "y", "size": {"value": 6, "unit": "in"}, "fixed_edge": "-y"},
+    {"op": "set_hole_diameter", "feature_id": "hole.ll", "diameter": {"value": "7/16", "unit": "in"}},
+    {"op": "move_hole", "feature_id": "hole.ll", "x": {"value": 30, "unit": "mm"}, "y": {"value": 25, "unit": "mm"}}
+  ],
+  "invalid": [
+    {"op": "resize_base", "feature_id": "base", "axis": "x", "size": {"value": 360, "unit": "mm"}},
+    {"op": "resize_base", "feature_id": "base", "axis": "z", "size": {"value": 360, "unit": "mm"}, "fixed_edge": "-x"},
+    {"op": "resize_base", "feature_id": "base", "axis": "x", "size": {"value": 360}, "fixed_edge": "-x"},
+    {"op": "explode", "feature_id": "base"},
+    {"op": "set_hole_diameter", "feature_id": "hole.ll", "diameter": {"value": 10, "unit": "mm"}, "extra": true}
+  ]
+}

@@ -1,0 +1,20 @@
+# Decisions (milestone 1)
+
+1. **Feature set.** Milestone 1 implements `rectangular_base` and `circular_hole` with `lock_position` constraints. Slot, hole pattern, flat outline and edge flange are in the brief's feature list but not in the schema yet; unsupported types fail schema validation instead of being ignored.
+2. **Explicit growth direction.** `resize_base` requires `fixed_edge`. There is no default, so "make it wider" cannot silently pick a side. Holes keep absolute coordinates (`hole_policy: retain_absolute`, the only policy so far).
+3. **Constraint checks run twice.** The API checks the edited definition (pure data, fast) before queueing so a 270 mm shrink is rejected immediately with `HOLE_OUTSIDE_BOUNDARY`. The worker re-checks, then verifies the exact solid (validity, bounding box, volume, contour count, every hole resolved to exactly one bore face).
+4. **Ligament rule.** Hole edge to plate edge must be ≥ 3 mm (`rules.min_hole_edge_ligament_mm`, default = plate thickness). Placeholder until Lawless gives its own rule.
+5. **Rejected previews are stored** (`status = rejected`, HTTP 201) so the attempt and its errors are auditable. Schema errors are HTTP 422 and not stored.
+6. **Stale edits.** A preview on a base that is no longer current is refused (`409 STALE_BASE`). Applying a preview whose base moved returns `409 STALE_PREVIEW` with the current revision and the proposed operations, marks the preview `superseded`, and changes nothing else.
+7. **Same build for display and exports.** One rebuild writes STEP, DXF, GLB and the selection map. The applied revision points at those exact content hashes.
+8. **Deterministic output.** Fixed STEP header timestamp, ezdxf fixed metadata, `PYTHONHASHSEED=0` in the CAD child. Identical input gives byte-identical files (tested).
+9. **Bounded CAD process, kept warm.** Each rebuild runs in its own child with `RLIMIT_AS` (default 2 GB) and a wall-clock timeout (default 60 s). Importing build123d takes ~2 s, so the worker keeps a pool of pre-started single-use children (default 4, ~340 MB RSS each). Cost: ~1.4 GB idle memory on the shop server.
+10. **Queue.** PostgreSQL table `build_queue`, claimed with `FOR UPDATE SKIP LOCKED`, woken by `LISTEN/NOTIFY`, stale `running` items requeued after 2× timeout, abandoned after 3 attempts.
+11. **Object storage.** Local filesystem backend, content addressed and job scoped (`jobs/{job}/artifacts/{sha256}.{ext}`), behind a 3-method interface. The S3-compatible backend (MinIO) is not built yet.
+12. **Downloads.** Membership is checked when the URL is issued; the URL is an HMAC-signed token valid 5 minutes. Non-members get 404 (no job-ID leaks), members without the role get 403.
+13. **Auth is a placeholder.** Opaque bearer tokens stored as SHA-256. Replace with the shop's identity provider before the pilot.
+14. **DXF profile for any waterjet/laser CAM** (Shawn: waterjet, brand unknown, "support all"): AutoCAD R2000 (the oldest version that carries `$INSUNITS`), mm, LINE/ARC/CIRCLE only, closed contours, nominal geometry with no kerf offset, cuts on layer `CUT`, non-cut marks on `BEND`. Must still be checked in Lawless's actual CAM importer.
+15. **Field app platform** (Shawn: crew phones are Android without LiDAR, no Mac). Milestone 3/4 should start with Kotlin + ARCore on the crew's phones, using photo + manual measurement capture and marker alignment; depth is optional. The iOS/SwiftUI path in the brief needs a Mac to build and is deferred. `apps/ios/` is left empty.
+16. **External model provider.** Shawn confirmed sending text or photos is acceptable. Not used in milestone 1; the numeric editor is the only edit path.
+17. **Logs.** Events record operation names, statuses, error codes and timings, not operation values, prompts or photos.
+18. **TypeScript 7** (native compiler) and Vite 8 were current at scaffold time; pinned exactly in `package-lock.json`.

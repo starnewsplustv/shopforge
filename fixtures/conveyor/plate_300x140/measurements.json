@@ -1,0 +1,6 @@
+[
+  {"id": "meas.hole.ll.x", "label": "Datum edge to lower-left hole centre, X", "entered_text": "25", "entered_unit": "mm", "normalized_mm": 25, "tolerance_mm": 0.5, "source_type": "manual_caliper", "verification_status": "verified", "author": "synthetic-tech"},
+  {"id": "meas.hole.ll.y", "label": "Datum edge to lower-left hole centre, Y", "entered_text": "25", "entered_unit": "mm", "normalized_mm": 25, "tolerance_mm": 0.5, "source_type": "manual_caliper", "verification_status": "verified", "author": "synthetic-tech"},
+  {"id": "meas.hole.spacing.x", "label": "Mount hole spacing, X (centre to centre)", "entered_text": "250", "entered_unit": "mm", "normalized_mm": 250, "tolerance_mm": 0.5, "source_type": "manual_tape", "verification_status": "verified", "author": "synthetic-tech"},
+  {"id": "meas.hole.spacing.y", "label": "Mount hole spacing, Y (centre to centre)", "entered_text": "90", "entered_unit": "mm", "normalized_mm": 90, "tolerance_mm": 0.5, "source_type": "manual_tape", "verification_status": "verified", "author": "synthetic-tech"}
+]

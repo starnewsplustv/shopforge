@@ -1,0 +1,105 @@
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from shopforge_contracts.model import EditError, apply_operations, check_definition, dimension_diff, lock_report
+from shopforge_contracts.schemas import schema_errors
+from shopforge_contracts.units import UnitError, to_mm
+
+ROOT = Path(__file__).resolve().parents[4]
+UNITS = json.loads((ROOT / "fixtures/contracts/units_cases.json").read_text())
+OPS = json.loads((ROOT / "fixtures/contracts/operation_cases.json").read_text())
+PLATE = json.loads((ROOT / "fixtures/conveyor/plate_300x140/part_definition.json").read_text())
+
+
+@pytest.mark.parametrize("case", UNITS["valid"], ids=lambda c: f"{c['value']}{c['unit']}")
+def test_golden_lengths(case):
+    assert abs(to_mm(case["value"], case["unit"]) - case["expected_mm"]) < 1e-9
+
+
+@pytest.mark.parametrize("case", UNITS["invalid"], ids=lambda c: f"{c['value']}{c['unit']}")
+def test_golden_invalid_lengths(case):
+    with pytest.raises(UnitError):
+        to_mm(case["value"], case["unit"])
+
+
+def test_known_100mm_in_each_unit():
+    assert to_mm(100, "mm") == 100 and to_mm(10, "cm") == 100 and to_mm(0.1, "m") == 100
+    assert to_mm("3-15/16", "in") == 100.0125  # nearest sixteenth, not 100: exact conversion, no rounding to a "nice" value
+
+
+@pytest.mark.parametrize("op", OPS["valid"], ids=lambda o: o["op"])
+def test_golden_valid_operations(op):
+    assert schema_errors("operation.v1.json", op) == []
+
+
+@pytest.mark.parametrize("op", OPS["invalid"], ids=lambda o: o["op"])
+def test_golden_invalid_operations(op):
+    assert schema_errors("operation.v1.json", op)
+
+
+def test_fixture_is_buildable():
+    assert check_definition(PLATE) == []
+
+
+def resize(size, unit="mm", axis="x", edge="-x"):
+    return {"op": "resize_base", "feature_id": "base", "axis": axis, "size": {"value": size, "unit": unit}, "fixed_edge": edge}
+
+
+def test_widen_to_360_keeps_holes():
+    new, norm = apply_operations(PLATE, [resize(360)])
+    base = new["features"][0]
+    assert (base["x_min_mm"], base["width_mm"]) == (0, 360)
+    assert [(h["x_mm"], h["y_mm"]) for h in new["features"][1:]] == [(25, 25), (275, 25), (25, 115), (275, 115)]
+    assert all(r["held"] for r in lock_report(new))
+    assert dimension_diff(PLATE, new) == [{"feature_id": "base", "field": "width_mm", "before_mm": 300, "after_mm": 360}]
+    assert PLATE["features"][0]["width_mm"] == 300  # input untouched
+
+
+def test_shrink_to_270_fails_for_right_holes():
+    with pytest.raises(EditError) as e:
+        apply_operations(PLATE, [resize(270)])
+    out = [(x["code"], x["feature_id"]) for x in e.value.errors if x["code"] == "HOLE_OUTSIDE_BOUNDARY"]
+    assert sorted(out) == [("HOLE_OUTSIDE_BOUNDARY", "hole.lr"), ("HOLE_OUTSIDE_BOUNDARY", "hole.ur")]
+
+
+def test_fixed_plus_x_edge_grows_toward_minus_x():
+    new, _ = apply_operations(PLATE, [resize(360, edge="+x")])
+    base = new["features"][0]
+    assert (base["x_min_mm"], base["width_mm"]) == (-60, 360)
+
+
+def test_edge_must_bound_axis():
+    with pytest.raises(EditError) as e:
+        apply_operations(PLATE, [resize(360, axis="x", edge="-y")])
+    assert e.value.errors[0]["code"] == "AMBIGUOUS_DIRECTION"
+
+
+def test_inch_entry_normalizes():
+    new, norm = apply_operations(PLATE, [resize("5-1/2", "in", axis="y", edge="-y")])
+    assert norm[0]["normalized_mm"] == 139.7 and norm[0]["entered"] == {"value": "5-1/2", "unit": "in"}
+    assert new["features"][0]["height_mm"] == 139.7
+
+
+def test_locked_hole_cannot_move():
+    op = {"op": "move_hole", "feature_id": "hole.ll", "x": {"value": 30, "unit": "mm"}, "y": {"value": 25, "unit": "mm"}}
+    with pytest.raises(EditError) as e:
+        apply_operations(PLATE, [op])
+    assert e.value.errors[0]["code"] == "LOCKED_DIMENSION"
+
+
+def test_unknown_feature_and_missing_reference_are_conflicts():
+    with pytest.raises(EditError) as e:
+        apply_operations(PLATE, [{"op": "set_hole_diameter", "feature_id": "hole.zz", "diameter": {"value": 8, "unit": "mm"}}])
+    assert e.value.errors[0]["code"] == "UNKNOWN_FEATURE"
+    broken = copy.deepcopy(PLATE)
+    broken["features"] = [f for f in broken["features"] if f["id"] != "hole.ur"]
+    assert any(x["code"] == "CONFLICT_MISSING_REFERENCE" for x in check_definition(broken))
+
+
+def test_ligament_rule():
+    with pytest.raises(EditError) as e:
+        apply_operations(PLATE, [resize(282)])  # 2 mm between hole edge and plate edge < 3 mm rule
+    assert {x["code"] for x in e.value.errors} == {"HOLE_LIGAMENT_TOO_SMALL"}

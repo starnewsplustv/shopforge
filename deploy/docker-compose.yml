@@ -1,0 +1,54 @@
+# Local development and the one-shop pilot server.
+#   docker compose -f deploy/docker-compose.yml up --build
+# Web + API on https://localhost:8443 (Caddy, internal CA) and http://127.0.0.1:8000.
+name: shopforge
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: shopforge
+      POSTGRES_PASSWORD: ${SHOPFORGE_DB_PASSWORD:-shopforge-dev}
+      POSTGRES_DB: shopforge
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopforge"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    environment: &env
+      SHOPFORGE_DATABASE_URL: postgresql://shopforge:${SHOPFORGE_DB_PASSWORD:-shopforge-dev}@db:5432/shopforge
+      SHOPFORGE_URL_SIGNING_KEY: ${SHOPFORGE_URL_SIGNING_KEY:-dev-only-not-secret}
+    command: sh -c "python -m shopforge_api.migrate && python -m shopforge_api.seed"
+    depends_on: {db: {condition: service_healthy}}
+
+  api:
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    environment: *env
+    command: uvicorn shopforge_api.main:app --host 0.0.0.0 --port 8000
+    volumes: [objects:/data/objects]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  worker:
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    environment:
+      <<: *env
+      SHOPFORGE_CAD_TIMEOUT_S: "60"
+      SHOPFORGE_CAD_MEM_MB: "2048"
+      SHOPFORGE_CAD_WARM_POOL: "4"
+    command: python -m shopforge_cad.worker
+    volumes: [objects:/data/objects]
+    mem_limit: 8g
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  https:
+    image: caddy:2
+    command: caddy reverse-proxy --from https://localhost:8443 --to api:8000 --internal-certs
+    ports: ["8443:8443"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  objects:

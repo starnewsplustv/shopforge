@@ -1,0 +1,25 @@
+{
+  "description": "Golden cases passed through every length decoder (Python, TypeScript; Swift pending). expected_mm is exact to 1e-9.",
+  "valid": [
+    {"value": 360, "unit": "mm", "expected_mm": 360},
+    {"value": "360", "unit": "mm", "expected_mm": 360},
+    {"value": 6, "unit": "in", "expected_mm": 152.4},
+    {"value": "5-1/2", "unit": "in", "expected_mm": 139.7},
+    {"value": "5 1/2", "unit": "in", "expected_mm": 139.7},
+    {"value": "3/8", "unit": "in", "expected_mm": 9.525},
+    {"value": "-3/8", "unit": "in", "expected_mm": -9.525},
+    {"value": "-1-1/4", "unit": "in", "expected_mm": -31.75},
+    {"value": 0.1, "unit": "m", "expected_mm": 100},
+    {"value": "12.5", "unit": "cm", "expected_mm": 125},
+    {"value": "1.", "unit": "in", "expected_mm": 25.4}
+  ],
+  "invalid": [
+    {"value": "", "unit": "mm"},
+    {"value": "abc", "unit": "mm"},
+    {"value": "1/0", "unit": "in"},
+    {"value": "5--1/2", "unit": "in"},
+    {"value": "1e3", "unit": "mm"},
+    {"value": 10, "unit": "ft"},
+    {"value": "NaN", "unit": "mm"}
+  ]
+}
