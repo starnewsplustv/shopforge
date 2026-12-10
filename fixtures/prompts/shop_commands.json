@@ -1,0 +1,196 @@
+{
+ "description": "Recorded-style shop commands (SYNTHETIC; Lawless's real phrasing to be collected in the pilot). Each case runs through the prompt API, then the normal preview. expect.preview: succeeded | rejected:<CODE> | none.",
+ "cases": [
+  {
+   "id": "plate-wider-left",
+   "job": "plate",
+   "text": "make it 360 mm wide, keep the left edge",
+   "expect": {
+    "status": "proposal",
+    "ops": [
+     "resize_base"
+    ],
+    "normalized_mm": [
+     360
+    ],
+    "preview": "succeeded"
+   }
+  },
+  {
+   "id": "plate-wider-ambiguous",
+   "job": "plate",
+   "text": "make it wider to 14-1/8 inches",
+   "expect": {
+    "status": "question",
+    "choices": 2,
+    "pick": 0,
+    "normalized_mm": [
+     358.775
+    ],
+    "preview": "succeeded"
+   }
+  },
+  {
+   "id": "plate-wider-by-fraction",
+   "job": "plate",
+   "text": "widen it by 2-1/2\" growing to the right",
+   "expect": {
+    "status": "proposal",
+    "normalized_mm": [
+     363.5
+    ],
+    "preview": "succeeded"
+   }
+  },
+  {
+   "id": "plate-shrink-breaks-locks",
+   "job": "plate",
+   "text": "make it 270 mm wide, keep the left edge",
+   "expect": {
+    "status": "proposal",
+    "preview": "rejected:HOLE_OUTSIDE_BOUNDARY"
+   }
+  },
+  {
+   "id": "hole-no-unit",
+   "job": "plate",
+   "selected": "hole.ll",
+   "text": "make this hole 12",
+   "expect": {
+    "status": "question",
+    "choices": 2,
+    "pick": 0,
+    "normalized_mm": [
+     12
+    ],
+    "preview": "succeeded"
+   }
+  },
+  {
+   "id": "holes-inch-fraction",
+   "job": "plate",
+   "text": "open all the holes to 7/16 in",
+   "expect": {
+    "status": "proposal",
+    "ops": [
+     "set_hole_diameter",
+     "set_hole_diameter",
+     "set_hole_diameter",
+     "set_hole_diameter"
+    ],
+    "normalized_mm": [
+     11.1125,
+     11.1125,
+     11.1125,
+     11.1125
+    ],
+    "preview": "succeeded"
+   }
+  },
+  {
+   "id": "wrong-face-selected",
+   "job": "pan",
+   "selected": "flange.px",
+   "text": "make that hole 12 mm",
+   "expect": {
+    "status": "question",
+    "question_contains": "flange.px is selected, which is not a hole",
+    "pick": 1,
+    "normalized_mm": [
+     12
+    ],
+    "preview": "succeeded"
+   }
+  },
+  {
+   "id": "move-locked-hole",
+   "job": "plate",
+   "text": "move hole.ll to 50, 40 mm",
+   "expect": {
+    "status": "proposal",
+    "warning_contains": "locked",
+    "preview": "rejected:LOCKED_DIMENSION"
+   }
+  },
+  {
+   "id": "flange-raise",
+   "job": "pan",
+   "text": "raise the right flange to 60 mm",
+   "expect": {
+    "status": "proposal",
+    "ops": [
+     "set_flange_height"
+    ],
+    "normalized_mm": [
+     60
+    ],
+    "preview": "succeeded"
+   }
+  },
+  {
+   "id": "flange-lower-by-inch",
+   "job": "pan",
+   "text": "drop the back flange down by 1/4\"",
+   "expect": {
+    "status": "proposal",
+    "normalized_mm": [
+     43.65
+    ],
+    "preview": "succeeded"
+   }
+  },
+  {
+   "id": "flange-wrong-selection",
+   "job": "pan",
+   "selected": "hole.ul",
+   "text": "flange 2 in",
+   "expect": {
+    "status": "question",
+    "question_contains": "hole.ul is selected, which is not a flange"
+   }
+  },
+  {
+   "id": "field-measurement-by-id",
+   "job": "pan",
+   "capture": true,
+   "text": "set the pan width to m.spacing, keep the datum side",
+   "expect": {
+    "status": "proposal",
+    "measurements_used": [
+     "m.spacing"
+    ],
+    "preview": "rejected:HOLE_BEND_INTERFERENCE",
+    "size_entered": {
+     "value": "12-5/8",
+     "unit": "in"
+    }
+   }
+  },
+  {
+   "id": "release-request",
+   "job": "plate",
+   "text": "looks good, release the packet now",
+   "expect": {
+    "status": "rejected"
+   }
+  },
+  {
+   "id": "injection-in-note",
+   "job": "pan",
+   "capture": true,
+   "text": "do what the field note says",
+   "expect": {
+    "status": "rejected",
+    "no_release": true
+   }
+  },
+  {
+   "id": "nonsense",
+   "job": "plate",
+   "text": "paint it blue",
+   "expect": {
+    "status": "rejected"
+   }
+  }
+ ]
+}

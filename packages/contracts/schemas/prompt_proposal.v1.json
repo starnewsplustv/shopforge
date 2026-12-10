@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shopforge.local/schemas/prompt_proposal.v1.json",
+  "title": "Prompt proposal v1",
+  "description": "What a prompt provider returns. It never edits anything: operations go through the normal preview and apply, and release stays a separate signed-in action.",
+  "type": "object", "additionalProperties": false,
+  "required": ["status", "operations", "explanation", "provider"],
+  "properties": {
+    "status": {"enum": ["proposal", "question", "rejected"]},
+    "operations": {"type": "array", "maxItems": 20, "items": {"$ref": "operation.v1.json"}},
+    "question": {"type": "object", "additionalProperties": false, "required": ["text", "choices"],
+      "properties": {"text": {"type": "string", "maxLength": 500},
+        "choices": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "object", "additionalProperties": false,
+          "required": ["label", "operations"], "properties": {"label": {"type": "string", "maxLength": 120},
+            "operations": {"type": "array", "items": {"$ref": "operation.v1.json"}}}}}}},
+    "explanation": {"type": "string", "maxLength": 1000},
+    "warnings": {"type": "array", "items": {"type": "string", "maxLength": 300}},
+    "errors": {"type": "array", "items": {"type": "object"}},
+    "measurements_used": {"type": "array", "items": {"type": "string"}},
+    "provider": {"type": "string"}
+  }
+}

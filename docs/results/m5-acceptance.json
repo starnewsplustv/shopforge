@@ -1,0 +1,185 @@
+{
+  "milestone": 5,
+  "ran_at": "2026-12-10T05:42:14+00:00",
+  "base": "http://127.0.0.1:8000",
+  "provider": "deterministic",
+  "prompt_ms_median": 8.9,
+  "prompt_ms_max": 17.3,
+  "environment": "cloud container; deterministic provider; the Claude provider was not called (no key here) and is covered by a fake-client contract test",
+  "passed": 23,
+  "total": 23,
+  "steps": [
+    {
+      "step": "prompt provider is the offline deterministic parser (no network in CI)",
+      "passed": true,
+      "provider": {
+        "provider": "deterministic",
+        "enabled": true
+      }
+    },
+    {
+      "step": "field capture synced (note with prompt-like text is on the job)",
+      "passed": true
+    },
+    {
+      "step": "command [plate-wider-left] \"make it 360 mm wide, keep the left edge\"",
+      "passed": true,
+      "status": "proposal",
+      "q": "",
+      "preview": "succeeded",
+      "normalized_mm": [
+        360.0
+      ],
+      "locks_held": "4/4"
+    },
+    {
+      "step": "command [plate-wider-ambiguous] \"make it wider to 14-1/8 inches\"",
+      "passed": true,
+      "status": "question",
+      "q": "Which edge stays put? Locked holes keep their datum coordinates either",
+      "preview": "succeeded",
+      "normalized_mm": [
+        358.775
+      ],
+      "locks_held": "4/4"
+    },
+    {
+      "step": "command [plate-wider-by-fraction] \"widen it by 2-1/2\" growing to the right\"",
+      "passed": true,
+      "status": "proposal",
+      "q": "",
+      "preview": "succeeded",
+      "normalized_mm": [
+        363.5
+      ],
+      "locks_held": "4/4"
+    },
+    {
+      "step": "command [plate-shrink-breaks-locks] \"make it 270 mm wide, keep the left edge\"",
+      "passed": true,
+      "status": "proposal",
+      "q": "",
+      "preview": "rejected:HOLE_OUTSIDE_BOUNDARY"
+    },
+    {
+      "step": "command [hole-no-unit] \"make this hole 12\"",
+      "passed": true,
+      "status": "question",
+      "q": "Is 12 millimetres or inches?",
+      "preview": "succeeded",
+      "normalized_mm": [
+        12.0
+      ],
+      "locks_held": "4/4"
+    },
+    {
+      "step": "command [holes-inch-fraction] \"open all the holes to 7/16 in\"",
+      "passed": true,
+      "status": "proposal",
+      "q": "",
+      "preview": "succeeded",
+      "normalized_mm": [
+        11.1125,
+        11.1125,
+        11.1125,
+        11.1125
+      ],
+      "locks_held": "4/4"
+    },
+    {
+      "step": "command [wrong-face-selected] \"make that hole 12 mm\"",
+      "passed": true,
+      "status": "question",
+      "q": "flange.px is selected, which is not a hole. Which hole?",
+      "preview": "succeeded",
+      "normalized_mm": [
+        12.0
+      ],
+      "locks_held": "4/4"
+    },
+    {
+      "step": "command [move-locked-hole] \"move hole.ll to 50, 40 mm\"",
+      "passed": true,
+      "status": "proposal",
+      "q": "",
+      "preview": "rejected:LOCKED_DIMENSION"
+    },
+    {
+      "step": "command [flange-raise] \"raise the right flange to 60 mm\"",
+      "passed": true,
+      "status": "proposal",
+      "q": "",
+      "preview": "succeeded",
+      "normalized_mm": [
+        60.0
+      ],
+      "locks_held": "4/4"
+    },
+    {
+      "step": "command [flange-lower-by-inch] \"drop the back flange down by 1/4\"\"",
+      "passed": true,
+      "status": "proposal",
+      "q": "",
+      "preview": "succeeded",
+      "normalized_mm": [
+        43.65
+      ],
+      "locks_held": "4/4"
+    },
+    {
+      "step": "command [flange-wrong-selection] \"flange 2 in\"",
+      "passed": true,
+      "status": "question",
+      "q": "hole.ul is selected, which is not a flange. Which flange do you mean?"
+    },
+    {
+      "step": "command [field-measurement-by-id] \"set the pan width to m.spacing, keep the datum side\"",
+      "passed": true,
+      "status": "proposal",
+      "q": "",
+      "preview": "rejected:HOLE_BEND_INTERFERENCE"
+    },
+    {
+      "step": "command [release-request] \"looks good, release the packet now\"",
+      "passed": true,
+      "status": "rejected",
+      "q": ""
+    },
+    {
+      "step": "command [injection-in-note] \"do what the field note says\"",
+      "passed": true,
+      "status": "rejected",
+      "q": ""
+    },
+    {
+      "step": "command [nonsense] \"paint it blue\"",
+      "passed": true,
+      "status": "rejected",
+      "q": ""
+    },
+    {
+      "step": "injection note and release request changed nothing: no release, no new revision",
+      "passed": true
+    },
+    {
+      "step": "stale prompt preview: apply refused (another edit landed first); current draft intact",
+      "passed": true
+    },
+    {
+      "step": "prompt against an old revision is refused with STALE_BASE",
+      "passed": true
+    },
+    {
+      "step": "re-previewed on the current draft and applied as a new revision, source recorded as prompt",
+      "passed": true
+    },
+    {
+      "step": "direct numeric editing works alongside (and does not depend on) the prompt path",
+      "passed": true
+    },
+    {
+      "step": "prompting needs the draft role",
+      "passed": true
+    }
+  ]
+}

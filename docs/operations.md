@@ -34,6 +34,18 @@ NOTIFY build_queue;
 
 Items stuck in `running` (worker killed) are requeued automatically after 2× the timeout and given up after 3 attempts. Rebuilds are deterministic, so a replay produces the same file hashes. A failed release export: fix the cause, then POST `/api/revisions/{id}/releases` again with the **same** `request_key`. The same release row is re-queued; nothing partial was ever served.
 
-## Prompt provider
+## Prompt provider (milestone 5)
 
-There is no prompt provider in milestone 1. When it arrives (milestone 5) it will be off unless `SHOPFORGE_PROMPT_PROVIDER` is set; numeric editing never depends on it.
+Typed commands ("make it 360 mm wide, keep the left edge") are turned into the same operations a direct numeric edit makes. The provider only proposes; every proposal is checked against `prompt_proposal.v1.json` (which reuses `operation.v1.json`), then goes through the normal preview, and a person still presses Apply. Release stays a separate, authenticated action that no prompt can trigger.
+
+| `SHOPFORGE_PROMPT_PROVIDER` | What happens |
+|---|---|
+| `deterministic` (default) | Built-in offline parser. No network. Used by CI and the demos. |
+| `anthropic` | Claude via the Anthropic API. Needs `ANTHROPIC_API_KEY`. Model is `SHOPFORGE_PROMPT_MODEL` (default `claude-opus-5-5`). |
+| `off` | The command box is hidden; `POST /api/jobs/{job}/prompt` returns 503 `PROMPT_DISABLED`. |
+
+**To disable the prompt provider:** set `SHOPFORGE_PROMPT_PROVIDER=off` and restart the API (`scripts/up.sh`). Nothing else changes: the numeric edit form, preview, apply, review and release work exactly as before, because none of them call the provider. Check with `curl -H "Authorization: Bearer <token>" :8000/api/prompt-provider` which should answer `{"provider":"off","enabled":false}`.
+
+What is sent to Claude when `anthropic` is on: the command text, the part kind, the ids of features that exist on the part with their current values, which of them are locked, the selected feature id, material, bend recipe id, permitted operation names, units, and the id, label, entered value and verification status of each field measurement on the job. Capture note text is sent only inside `<capture_note>` tags marked as data. Photos, user names, customer names and file bytes are not sent. The request text is stored in `prompt_requests`; the event log records only that a prompt ran.
+
+If the provider errors, times out or returns something that does not validate, the command box shows a rejected proposal with the reason, and nothing is previewed.

@@ -60,7 +60,7 @@
   {
    "step": "preview: +X edge to X=360, -X datum fixed",
    "passed": true,
-   "rebuild_roundtrip_ms": 156.1,
+   "rebuild_roundtrip_ms": 160.9,
    "dimension_changes": [
     {
      "field": "width_mm",
@@ -335,45 +335,45 @@
    "passed": true,
    "preview_roundtrip_ms": {
     "n": 20,
-    "median": 280.55,
-    "p95": 705.0649999999999,
-    "max": 720.6
+    "median": 329.55,
+    "p95": 993.225,
+    "max": 1020.0
    },
    "worker_breakdown_ms_median": {
-    "queue_wait_ms": 1.775,
-    "kernel_and_checks": 92.24000000000001,
-    "step": 13.425,
-    "dxf": 12.805,
-    "glb": 76.18,
-    "process_wall": 219.87
+    "queue_wait_ms": 1.68,
+    "kernel_and_checks": 87.555,
+    "step": 18.09,
+    "dxf": 15.645,
+    "glb": 97.35,
+    "process_wall": 272.635
    },
    "healthz_during_rebuild_ms": {
-    "n": 19,
-    "max": 13.4,
-    "median": 2.2
+    "n": 17,
+    "max": 8.5,
+    "median": 4.6
    }
   }
  ],
  "performance": {
   "preview_roundtrip_ms": {
    "n": 20,
-   "median": 280.55,
-   "p95": 705.0649999999999,
-   "max": 720.6
+   "median": 329.55,
+   "p95": 993.225,
+   "max": 1020.0
   },
   "worker_breakdown_ms_median": {
-   "queue_wait_ms": 1.775,
-   "kernel_and_checks": 92.24000000000001,
-   "step": 13.425,
-   "dxf": 12.805,
-   "glb": 76.18,
-   "process_wall": 219.87
+   "queue_wait_ms": 1.68,
+   "kernel_and_checks": 87.555,
+   "step": 18.09,
+   "dxf": 15.645,
+   "glb": 97.35,
+   "process_wall": 272.635
   },
   "healthz_during_rebuild_ms": {
-   "n": 19,
-   "max": 13.4,
-   "median": 2.2
+   "n": 17,
+   "max": 8.5,
+   "median": 4.6
   }
  },
- "ran_at": "2026-12-10T05:26:43+00:00"
+ "ran_at": "2026-12-10T05:47:58+00:00"
 }

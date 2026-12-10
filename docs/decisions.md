@@ -49,3 +49,12 @@
 38. **AR package.** A phone loads the current released revision by default (else the draft, labelled "not a released packet"), with its GLB (sha checked), selection map, markers, gates, install notes from the revision's measurements, and last capture sync time.
 39. **AR limits are preview gates.** They are not hole or fabrication tolerances. The 10 mm default is a placeholder until the device benchmark and Lawless's fit requirements set it.
 40. **Simulation is labelled.** The benchmark's noise model is an assumption used to exercise the gate and the statistics. Its output file name says SIMULATED and its `kind` field says so.
+
+# Decisions (milestone 5)
+
+41. **Proposals, not edits.** A prompt returns `proposal`, `question` (with choices that each carry operations) or `rejected`. Operations use the direct-edit schema; the server validates them and checks feature ids exist before anything is previewed. Previews made from a prompt are recorded with `source: "prompt"`; apply is the same call and the same stale-preview check as a numeric edit.
+42. **Ask, don't guess.** A number without a unit, a resize with no fixed edge, or a selection that does not fit the command (a flange selected for a hole edit) produces a question, not a best guess.
+43. **Offline parser for CI.** The deterministic parser in `shopforge_contracts.prompting` handles the replayed shop commands in `fixtures/prompts/shop_commands.json`. CI and demos never call a model.
+44. **Claude provider.** Structured JSON output against a flattened schema, unflattened and validated server-side. It receives only relevant feature ids, permitted ops, units, constraints and measurement values. A refusal, truncation or invalid output becomes `rejected`.
+45. **Notes stay data.** Capture notes are never parsed for commands by the offline parser and are passed to Claude only as tagged data. Words like release, approve, publish, delete or unlock in a command are rejected; release is never an operation.
+46. **Stale base.** A prompt names the revision it was written against; if the draft has moved, the API answers 409 `STALE_BASE` and the box asks the user to re-run on the current draft.

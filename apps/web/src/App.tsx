@@ -4,6 +4,7 @@ import { api, getToken, HttpError, setToken, waitForPreview, waitForRelease, typ
 import FlatView from "./FlatView";
 import { EvidencePanel } from "./EvidencePanel";
 import { AlignmentPanel } from "./AlignmentPanel";
+import { PromptBox } from "./PromptBox";
 import { operationErrors } from "./contracts";
 import { fmtMm, toMm } from "./units";
 
@@ -97,11 +98,11 @@ export default function App() {
     }
   }
 
-  async function runPreview(ops: Operation[]) {
+  async function runPreview(ops: Operation[], source: "numeric" | "prompt" = "numeric") {
     if (!jobId || !rev) return;
     setBusy("Rebuilding preview…"); setError(null); setConflict(null); setPreview(null); setPreviewMesh(null);
     try {
-      const p0 = await api.createPreview(jobId, rev.id, ops);
+      const p0 = await api.createPreview(jobId, rev.id, ops, source);
       const p = p0.status === "queued" || p0.status === "running" ? await waitForPreview(p0.id) : p0;
       setPreview(p);
       if (p.status === "succeeded") setPreviewMesh((await api.previewFile(p.id, "glb")).url);
@@ -296,6 +297,7 @@ export default function App() {
               {opKind === "resize_base" && <div className="muted">Material moves at the {fixedEdge[0] === "-" ? "+" : "-"}{axis.toUpperCase()} edge. Hole centres keep their coordinates.</div>}
               <button disabled={!!busy || opErrs.length > 0 || (needsValue && normalized === null)} onClick={() => op && runPreview([op])}>Preview</button>
               {opErrs.length > 0 && <div className="muted">{opErrs.join("; ")}</div>}
+              {jobId && <PromptBox jobId={jobId} baseRevisionId={rev.id} selected={selected} disabled={!!busy} onPreview={(ops) => runPreview(ops, "prompt")} />}
             </div>
           )}
           {preview && (

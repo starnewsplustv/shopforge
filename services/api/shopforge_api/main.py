@@ -464,9 +464,11 @@ def release_file_url(release_id: str, kind: str, user=Depends(current_user)):
 from .captures import router as _capture_router  # noqa: E402  (needs the helpers above)
 
 from .ar import router as _ar_router  # noqa: E402
+from .prompts import router as _prompt_router  # noqa: E402
 
 app.include_router(_capture_router)
 app.include_router(_ar_router)
+app.include_router(_prompt_router)
 
 if WEB_DIST.is_dir():
     app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")

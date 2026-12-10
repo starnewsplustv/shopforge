@@ -54,6 +54,9 @@ export type AlignmentCheck = { id: string; revision_number: number; device_id: s
 export type JobMarker = { marker_id: string; version: number; type: string; size_mm: number; placement_note: string; residual_threshold_mm: number;
   reference_points: { id: string; label: string; job_mm: number[] }[] };
 
+export type Proposal = { prompt_id: string; status: "proposal" | "question" | "rejected"; operations: Operation[]; explanation: string; provider: string;
+  question?: { text: string; choices: { label: string; operations: Operation[] }[] }; warnings?: string[]; measurements_used?: string[]; errors?: ApiError[] };
+
 export class HttpError extends Error {
   constructor(public status: number, public body: any) { super(body?.message ?? `HTTP ${status}`); }
 }
@@ -76,8 +79,11 @@ export const api = {
   job: (id: string) => call<Job>("GET", `/jobs/${id}`),
   revision: (jobId: string, revId: string) => call<Revision>("GET", `/jobs/${jobId}/revisions/${revId}`),
   preview: (id: string) => call<Preview>("GET", `/previews/${id}`),
-  createPreview: (jobId: string, base_revision_id: string, operations: Operation[]) =>
-    call<Preview>("POST", `/jobs/${jobId}/previews`, { base_revision_id, operations, source: "numeric" }),
+  createPreview: (jobId: string, base_revision_id: string, operations: Operation[], source: "numeric" | "prompt" = "numeric") =>
+    call<Preview>("POST", `/jobs/${jobId}/previews`, { base_revision_id, operations, source }),
+  promptProvider: () => call<{ provider: string; enabled: boolean }>("GET", "/prompt-provider"),
+  prompt: (jobId: string, base_revision_id: string, text: string, selected_feature_id: string | null) =>
+    call<Proposal>("POST", `/jobs/${jobId}/prompt`, { base_revision_id, text, selected_feature_id }),
   apply: (previewId: string) => call<{ revision: Revision }>("POST", `/previews/${previewId}/apply`),
   revisionFile: (jobId: string, revId: string, kind: string) =>
     call<{ url: string; filename: string; sha256: string; bytes: number }>("GET", `/jobs/${jobId}/revisions/${revId}/files/${kind}`),

@@ -104,7 +104,7 @@
   {
    "step": "retry with the same request key publishes the same release",
    "passed": true,
-   "ms": 426
+   "ms": 543
   },
   {
    "step": "packet files match manifest checksums",
@@ -116,7 +116,7 @@
     ],
     [
      "conveyor-drip-pan-r1.pdf",
-     "eb6718f57795"
+     "9635f002f2f9"
     ],
     [
      "conveyor-drip-pan-r1.step",
@@ -174,7 +174,7 @@
   }
  ],
  "timings": {
-  "release_export_roundtrip_ms": 426
+  "release_export_roundtrip_ms": 543
  },
- "ran_at": "2026-12-10T05:27:04+00:00"
+ "ran_at": "2026-12-10T05:48:23+00:00"
 }
