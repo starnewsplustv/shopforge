@@ -30,3 +30,13 @@
 25. **Synthetic stays in demo.** Jobs carry `is_synthetic`; a synthetic recipe cannot be approved on a non-synthetic job, and the PDF and manifest say SYNTHETIC.
 26. **Reviewer may be the author.** Not blocked yet; Lawless should say whether a second person must approve.
 27. **PDF** is drawn with reportlab in invariant mode (deterministic bytes): flat pattern with overall blank dims, bend lines and notes, hole table from the datum, bend table (BA, BD, OSSB, tooling), formed section, title block with revision, state, recipe, reviewer, file hashes.
+
+# Decisions (milestone 3)
+
+28. **Capture manifest v1** (`packages/contracts/schemas/capture_manifest.v1.json`) is the one format for Android, iOS and replay. Lengths keep their entered text and unit; the server normalizes them with the shared parser. Photo anchors are normalized (u, v) from the top-left of the stored photo. Optional poses are 4x4 column-major `T_job_from_camera` in mm.
+29. **Sync protocol.** Create (idempotent on `capture_id`; a different manifest under the same id is `CAPTURE_CONFLICT`), upload each blob (idempotent on `blob_id` + sha256; size, hash and file signature checked), finalize (needs every blob; creates the measurements once). The server's missing-blob list is the source of truth, so a phone that died after an upload but before recording it does not resend. Blobs live in the content-addressed store under `jobs/{job}/captures/`.
+30. **Location.** The phone strips APP1-APP15 and COM segments (EXIF, GPS, XMP) without re-encoding, so pixels are unchanged. The server refuses a JPEG that still has a GPS IFD unless the capture says `location_recorded: true`. The app asks for no location permission.
+31. **Field measurements start unverified.** Only the release role can verify or reject them. Any change to a measurement a revision uses invalidates that revision's review through the existing binding check.
+32. **Notes are data.** Note text, transcripts and labels are stored and shown verbatim as plain text. Nothing reads them as instructions; milestone 5 will add the model path and test this again. Voice transcripts are labelled unverified.
+33. **Measurement ids** must be new on the job. The app uses UUIDs; the replay fixture uses readable ids (with a suffix when replayed twice).
+34. **Field app = Kotlin core + Android shell.** `apps/android/core` (pure JVM) holds everything that must be right: units (third decoder over the golden cases), EXIF strip, durable store with atomic fsync+rename writes, sync engine with per-request retry and backoff. The Android shell (`apps/android/app`) is not compiled here because the Android SDK host is blocked; device checks stay pending.

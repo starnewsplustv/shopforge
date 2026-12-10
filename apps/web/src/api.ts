@@ -37,6 +37,17 @@ export type Job = { id: string; asset_label: string; current_revision_id: string
   recipes: Recipe[]; revisions: { id: string; number: number; state: string; created_by: string; created_at: string }[];
   releases: { id: string; status: string; revision_number: number; current: boolean; published_at: string | null }[] };
 
+export type Anchor = { photo_id: string; u: number; v: number };
+export type EvPhoto = { photo_id: string; width: number; height: number; sha256: string; url: string; taken_at: string };
+export type EvNote = { note_id: string; kind: "voice" | "text"; text: string | null; transcript: string | null; transcript_status: string | null;
+  anchor: Anchor | null; created_at: string; audio?: { url: string; sha256: string; media_type: string } };
+export type EvMark = { mark_id: string; kind: string; anchor: Anchor; label: string };
+export type EvCapture = { capture_id: string; created_by: string; device: { platform: string; model: string; app_version: string }; started_at: string;
+  finalized_at: string; photos: EvPhoto[]; notes: EvNote[]; marked_features: EvMark[] };
+export type EvMeasurement = Measurement & { capture_id: string | null; anchor: Anchor | null; mark_ids: string[]; tolerance_text: string | null;
+  verified_by: string | null; verified_at: string | null; verification_note: string | null; used_in_revision: boolean; author: string };
+export type Evidence = { job_id: string; your_roles: string[]; captures: EvCapture[]; captures_in_progress: number; measurements: EvMeasurement[] };
+
 export class HttpError extends Error {
   constructor(public status: number, public body: any) { super(body?.message ?? `HTTP ${status}`); }
 }
@@ -68,6 +79,9 @@ export const api = {
   release: (revId: string, request_key: string) => call<Release>("POST", `/revisions/${revId}/releases`, { request_key }),
   getRelease: (id: string) => call<Release>("GET", `/releases/${id}`),
   releaseFile: (id: string, kind: string) => call<{ url: string; filename: string; sha256: string }>("GET", `/releases/${id}/files/${kind}`),
+  evidence: (jobId: string) => call<Evidence>("GET", `/jobs/${jobId}/evidence`),
+  verifyMeasurement: (jobId: string, mid: string, status: "verified" | "rejected", note = "") =>
+    call<{ verification_status: string }>("POST", `/jobs/${jobId}/measurements/${encodeURIComponent(mid)}/verification`, { status, note }),
   previewFile: (previewId: string, kind: string) =>
     call<{ url: string; filename: string; sha256: string }>("GET", `/previews/${previewId}/files/${kind}`),
 };

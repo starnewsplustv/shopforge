@@ -461,5 +461,9 @@ def release_file_url(release_id: str, kind: str, user=Depends(current_user)):
         return _download(conn, r["job_id"], objs, kind, stem if kind != "manifest" else f"{stem}-manifest", user, RELEASE_KINDS)
 
 
+from .captures import router as _capture_router  # noqa: E402  (needs the helpers above)
+
+app.include_router(_capture_router)
+
 if WEB_DIST.is_dir():
     app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")

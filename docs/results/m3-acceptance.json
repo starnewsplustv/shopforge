@@ -1,0 +1,206 @@
+{
+  "milestone": 3,
+  "ran_at": "2026-12-10T05:13:03+00:00",
+  "base": "http://127.0.0.1:8000",
+  "environment": "cloud container; phone steps run the Kotlin field core on the JVM (replay), not a physical Android device",
+  "passed": 21,
+  "total": 21,
+  "steps": [
+    {
+      "step": "tech has capture role on the synthetic pan job",
+      "passed": true,
+      "roles": [
+        "view",
+        "capture"
+      ]
+    },
+    {
+      "step": "offline capture saved and sealed; sync attempt failed with no network",
+      "passed": true,
+      "last_error": "network unreachable (airplane mode)"
+    },
+    {
+      "step": "app force-quit after capture (process killed, exit 137)",
+      "passed": true,
+      "exit_code": 137
+    },
+    {
+      "step": "server has nothing yet",
+      "passed": true,
+      "status": 404
+    },
+    {
+      "step": "reopen: capture still queued with all files",
+      "passed": true,
+      "status": {
+        "capture_id": "5f3c2a10-0d1e-4c55-9a7b-3e1f00000003",
+        "sealed": true,
+        "finalized": false,
+        "attempts": 1,
+        "blobs": 3,
+        "uploaded_acknowledged": 0,
+        "photos": 2,
+        "notes": 2,
+        "measurements": 3,
+        "integrity_problems": [],
+        "manifest_sha256": "da5800453fd7945295b9919a253ab9608c122363c68d30623c69efaac23bd177"
+      }
+    },
+    {
+      "step": "GPS stripped on the phone before storing (fixture photos had it)",
+      "passed": true,
+      "stored_photo_gps": {
+        "b.p1": false,
+        "b.p2": false
+      }
+    },
+    {
+      "step": "crash mid-upload (exit 137 after 2nd file accepted)",
+      "passed": true,
+      "exit_code": 137
+    },
+    {
+      "step": "server holds 2 of 3 files; phone has acknowledged only 1",
+      "passed": true,
+      "server": [
+        {
+          "blob_id": "b.n.voice1",
+          "got": true
+        },
+        {
+          "blob_id": "b.p1",
+          "got": true
+        },
+        {
+          "blob_id": "b.p2",
+          "got": false
+        }
+      ],
+      "phone_ack": 1
+    },
+    {
+      "step": "reopen + sync finishes",
+      "passed": true,
+      "out": {
+        "synced": [
+          "5f3c2a10-0d1e-4c55-9a7b-3e1f00000003"
+        ],
+        "failed": {},
+        "put_requests": 1,
+        "still_pending": 0
+      },
+      "ms": 845
+    },
+    {
+      "step": "another sync is a no-op",
+      "passed": true,
+      "out": {
+        "synced": [],
+        "failed": {},
+        "put_requests": 0,
+        "still_pending": 0
+      }
+    },
+    {
+      "step": "one capture, finalized once",
+      "passed": true,
+      "captures": [
+        {
+          "status": "finalized",
+          "create_requests": 2,
+          "finalize_requests": 1
+        }
+      ]
+    },
+    {
+      "step": "every file stored exactly once; the unacknowledged file was not re-sent",
+      "passed": true,
+      "blobs": [
+        {
+          "blob_id": "b.n.voice1",
+          "put_requests": 1,
+          "stored_count": 1
+        },
+        {
+          "blob_id": "b.p1",
+          "put_requests": 1,
+          "stored_count": 1
+        },
+        {
+          "blob_id": "b.p2",
+          "put_requests": 1,
+          "stored_count": 1
+        }
+      ]
+    },
+    {
+      "step": "3 measurements created once, all unverified",
+      "passed": true,
+      "ids": [
+        "m.clearance",
+        "m.holeA.dia",
+        "m.spacing"
+      ]
+    },
+    {
+      "step": "every note shows its original photo (bytes match the phone's)",
+      "passed": true,
+      "notes": 2
+    },
+    {
+      "step": "voice note audio is the original recording; transcript marked unverified",
+      "passed": true
+    },
+    {
+      "step": "inch fraction kept as entered and normalized exactly",
+      "passed": true,
+      "spacing": {
+        "id": "m.spacing",
+        "label": "Hole A to hole B, centre to centre",
+        "entered_text": "12-5/8",
+        "entered_unit": "in",
+        "normalized_mm": 320.675,
+        "tolerance_mm": 0.79375,
+        "tolerance_text": "1/32",
+        "source_type": "manual_tape",
+        "verification_status": "unverified",
+        "author": "tech",
+        "capture_id": "5f3c2a10-0d1e-4c55-9a7b-3e1f00000003",
+        "anchor": {
+          "u": 0.47,
+          "v": 0.62,
+          "photo_id": "p1"
+        },
+        "mark_ids": [
+          "mk.holeA",
+          "mk.holeB"
+        ],
+        "verified_by": null,
+        "verified_at": null,
+        "verification_note": null,
+        "used_in_revision": false
+      }
+    },
+    {
+      "step": "every measurement carries unit, source and photo anchor",
+      "passed": true
+    },
+    {
+      "step": "prompt-like note text stored verbatim as data; nothing was reviewed or released",
+      "passed": true
+    },
+    {
+      "step": "served photos carry no GPS",
+      "passed": true
+    },
+    {
+      "step": "server refuses a photo that still has GPS metadata",
+      "passed": true
+    },
+    {
+      "step": "tech cannot verify; shop lead can",
+      "passed": true,
+      "denied": 403
+    }
+  ]
+}

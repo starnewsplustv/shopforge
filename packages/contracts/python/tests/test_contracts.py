@@ -152,3 +152,45 @@ def test_set_bend_recipe_is_a_tracked_change():
 def test_flange_height_in_inches():
     new, norm = apply_operations(PAN, [{"op": "set_flange_height", "feature_id": "flange.px", "height": {"value": "2-1/4", "unit": "in"}}], look)
     assert norm[0]["normalized_mm"] == 57.15 and next(f for f in new["features"] if f["id"] == "flange.px")["height_mm"] == 57.15
+
+
+# ---------------------------------------------------------------- milestone 3: capture manifest and media
+def _visit_manifest(strip=True):
+    import json as _json
+    from pathlib import Path as _P
+    from shopforge_contracts.capture import manifest_from_script
+    from shopforge_contracts.media import strip_jpeg_metadata
+    d = _P(__file__).resolve().parents[4] / "fixtures" / "captures" / "pan_visit_1"
+    s = _json.loads((d / "script.json").read_text())
+    files = {p["file"]: (strip_jpeg_metadata if strip else bytes)((d / p["file"]).read_bytes()) for p in s["photos"]}
+    files["note_drain.wav"] = (d / "note_drain.wav").read_bytes()
+    return s, manifest_from_script(s, files, job_id="00000000-0000-4000-8000-000000000001",
+                                   capture_id="00000000-0000-4000-8000-000000000002", started_at="2026-12-10T15:00:00Z")
+
+
+def test_capture_fixture_is_valid_and_normalizes_to_expected():
+    from shopforge_contracts.capture import capture_problems, normalized_measurements
+    s, (m, _) = _visit_manifest()
+    assert capture_problems(m) == []
+    got = {x["measurement_id"]: x["normalized_mm"] for x in normalized_measurements(m)}
+    assert got == {k[:-3]: v for k, v in s["expected"].items()}
+
+
+def test_capture_problems_catch_bad_references_and_lengths():
+    from shopforge_contracts.capture import capture_problems
+    _, (m, _) = _visit_manifest()
+    m["notes"][0]["anchor"]["photo_id"] = "p9"
+    m["measurements"][0]["entered_text"] = "1e3"
+    m["blobs"].append(dict(m["blobs"][0]))
+    codes = sorted(e["code"] for e in capture_problems(m))
+    assert codes == ["BAD_REFERENCE", "DUPLICATE_ID", "INVALID_LENGTH"]
+
+
+def test_strip_keeps_pixels_and_removes_gps():
+    from pathlib import Path as _P
+    from shopforge_contracts.media import jpeg_metadata, sniff_ok, strip_jpeg_metadata
+    raw = (_P(__file__).resolve().parents[4] / "fixtures/captures/pan_visit_1/photo_mount_left.jpg").read_bytes()
+    clean = strip_jpeg_metadata(raw)
+    assert jpeg_metadata(raw)["gps"] and not jpeg_metadata(clean)["gps"]
+    assert raw[raw.index(b"\xff\xda"):] == clean[clean.index(b"\xff\xda"):]
+    assert strip_jpeg_metadata(clean) == clean and sniff_ok(clean, "image/jpeg") and not sniff_ok(clean, "audio/wav")

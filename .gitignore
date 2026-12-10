@@ -7,3 +7,7 @@ apps/web/test-results/
 __pycache__/
 *.egg-info/
 .pytest_cache/
+apps/android/.gradle/
+apps/android/**/build/
+apps/android/local.properties
+.kotlin/

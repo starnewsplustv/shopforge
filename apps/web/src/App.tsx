@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Viewer from "./Viewer";
 import { api, getToken, HttpError, setToken, waitForPreview, waitForRelease, type Job, type Length, type Operation, type Preview, type Release, type Revision } from "./api";
 import FlatView from "./FlatView";
+import { EvidencePanel } from "./EvidencePanel";
 import { operationErrors } from "./contracts";
 import { fmtMm, toMm } from "./units";
 
@@ -334,6 +335,7 @@ export default function App() {
               )}
             </div>
           )}
+          {jobId && job && <EvidencePanel key={`${jobId}:${token}`} jobId={jobId} canVerify={canRelease} onChanged={() => loadJob(jobId)} />}
           {rev && (
             <div className="card">
               <h3>Draft exports for r{rev.number}</h3>

@@ -32,3 +32,20 @@ button:disabled { opacity: 0.5; cursor: default; }
 .state.reviewed { background: #fff3cd; } .state.released { background: #d4f0de; } .state.superseded { background: #eee; color: #777; }
 header select.job { flex: 1; max-width: 420px; }
 .flat { margin-top: 6px; }
+.ev-capture h4 { margin: 10px 0 4px; font-size: 13px; }
+.ev-photo { position: relative; flex: none; cursor: zoom-in; border-radius: 4px; overflow: hidden; background: #eee; }
+.ev-photo img { display: block; }
+.pin { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0006; }
+.pin.static { position: static; display: inline-block; margin: 0 4px 0 0; vertical-align: middle; }
+.pin.note { background: #d9822b; } .pin.meas { background: #2f6fde; } .pin.mark { background: #2e9d5b; }
+.ev-note { display: flex; gap: 8px; margin: 6px 0; align-items: flex-start; }
+.ev-body { flex: 1; min-width: 0; }
+.ev-body audio { width: 100%; height: 30px; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.tag { font-size: 10px; background: #fff3cd; color: #7a5b00; padding: 0 4px; border-radius: 3px; }
+.vstatus { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #fff3cd; margin-right: 4px; }
+.vstatus.verified { background: #d4f0de; } .vstatus.rejected { background: #fdecea; }
+button.mini { padding: 2px 6px; font-size: 11px; margin: 2px 2px 0 0; }
+.lightbox { position: fixed; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; z-index: 10; }
+.lightbox > div { background: #fff; padding: 12px; border-radius: 6px; max-height: 95vh; overflow: auto; }
+.pins-legend { list-style: none; padding: 0; font-size: 12px; columns: 2; }

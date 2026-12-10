@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shopforge.local/schemas/capture_manifest.v1.json",
+  "title": "ShopForge capture manifest v1",
+  "description": "One field capture session, written on the phone and synced as-is. Same format for Android and iOS. Lengths in measurements carry their entered unit; the server normalizes to mm. Image anchors (u, v) are normalized 0..1 from the top-left of the stored photo. Poses, when present, are 4x4 column-major T_job_from_camera with translation in mm (right-handed, Z-up job frame).",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "capture_id", "job_id", "device", "started_at", "coordinate_convention", "blobs", "photos", "notes", "marked_features", "measurements"],
+  "properties": {
+    "schema": {"const": "shopforge.capture_manifest/1"},
+    "capture_id": {"type": "string", "format": "uuid"},
+    "job_id": {"type": "string", "format": "uuid"},
+    "device": {
+      "type": "object", "additionalProperties": false, "required": ["platform", "model", "app_version", "capabilities"],
+      "properties": {
+        "platform": {"enum": ["android", "ios", "replay"]},
+        "model": {"type": "string", "maxLength": 100}, "os_version": {"type": "string", "maxLength": 50},
+        "app_version": {"type": "string", "maxLength": 50},
+        "capabilities": {"type": "object", "additionalProperties": false,
+          "properties": {"arcore": {"type": "boolean"}, "depth": {"type": "boolean"}, "lidar": {"type": "boolean"}}}
+      }
+    },
+    "started_at": {"type": "string", "format": "date-time"},
+    "finished_at": {"type": "string", "format": "date-time"},
+    "coordinate_convention": {"const": "shopforge.job_frame/1"},
+    "location_recorded": {"type": "boolean", "default": false, "description": "true only when the tech deliberately recorded location; otherwise photos must carry no GPS metadata."},
+    "marker": {
+      "type": "object", "additionalProperties": false, "required": ["marker_id", "type", "size_mm"],
+      "properties": {"marker_id": {"type": "string"}, "type": {"enum": ["apriltag_36h11", "arcore_augmented_image"]},
+        "size_mm": {"type": "number", "exclusiveMinimum": 0}, "placement_note": {"type": "string", "maxLength": 500}}
+    },
+    "blobs": {"type": "array", "maxItems": 500, "items": {
+      "type": "object", "additionalProperties": false, "required": ["blob_id", "sha256", "bytes", "media_type", "kind"],
+      "properties": {"blob_id": {"$ref": "#/$defs/id"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 52428800},
+        "media_type": {"enum": ["image/jpeg", "audio/wav", "audio/mp4", "application/octet-stream", "model/gltf-binary"]},
+        "kind": {"enum": ["photo", "audio", "depth", "mesh"]}}}},
+    "photos": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["photo_id", "blob_id", "width", "height", "taken_at"],
+      "properties": {"photo_id": {"$ref": "#/$defs/id"}, "blob_id": {"$ref": "#/$defs/id"},
+        "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1}, "taken_at": {"type": "string", "format": "date-time"},
+        "intrinsics": {"type": "object", "additionalProperties": false, "required": ["fx", "fy", "cx", "cy"],
+          "properties": {"fx": {"type": "number"}, "fy": {"type": "number"}, "cx": {"type": "number"}, "cy": {"type": "number"}}},
+        "pose_job_from_camera": {"type": "array", "items": {"type": "number"}, "minItems": 16, "maxItems": 16},
+        "tracking": {"enum": ["none", "limited", "normal"]}}}},
+    "notes": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["note_id", "kind", "created_at"],
+      "properties": {"note_id": {"$ref": "#/$defs/id"}, "kind": {"enum": ["voice", "text"]},
+        "text": {"type": "string", "maxLength": 4000}, "audio_blob_id": {"$ref": "#/$defs/id"},
+        "transcript": {"type": "string", "maxLength": 4000, "description": "On-device transcript, unverified."},
+        "anchor": {"$ref": "#/$defs/anchor"}, "created_at": {"type": "string", "format": "date-time"}},
+      "allOf": [{"if": {"properties": {"kind": {"const": "voice"}}}, "then": {"required": ["audio_blob_id"]}, "else": {"required": ["text"]}}]}},
+    "marked_features": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["mark_id", "kind", "anchor", "label"],
+      "properties": {"mark_id": {"$ref": "#/$defs/id"}, "kind": {"enum": ["hole", "face", "edge", "point", "obstruction"]},
+        "anchor": {"$ref": "#/$defs/anchor"}, "label": {"type": "string", "maxLength": 200}}}},
+    "measurements": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["measurement_id", "label", "entered_text", "entered_unit", "source_type", "created_at"],
+      "properties": {"measurement_id": {"$ref": "#/$defs/id"}, "label": {"type": "string", "maxLength": 200},
+        "entered_text": {"type": "string", "maxLength": 32}, "entered_unit": {"enum": ["mm", "cm", "m", "in"]},
+        "tolerance_text": {"type": "string", "maxLength": 32},
+        "source_type": {"enum": ["manual_caliper", "manual_tape", "scan_estimate", "approved_drawing"]},
+        "anchor": {"$ref": "#/$defs/anchor"}, "mark_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "created_at": {"type": "string", "format": "date-time"}}}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+    "anchor": {"type": "object", "additionalProperties": false, "required": ["photo_id", "u", "v"],
+      "properties": {"photo_id": {"$ref": "#/$defs/id"}, "u": {"type": "number", "minimum": 0, "maximum": 1}, "v": {"type": "number", "minimum": 0, "maximum": 1}}}
+  }
+}

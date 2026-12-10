@@ -42,6 +42,20 @@ class LocalObjectStore:
             os.replace(tmp, dest)  # atomic publish
         return sha, key, dest.stat().st_size
 
+    def put_bytes(self, job_id: str, data: bytes, sha: str, ext: str, area: str = "captures") -> tuple[str, int]:
+        """Store already-hashed bytes at jobs/{job}/{area}/{sha}.{ext}; atomic and idempotent."""
+        key = f"jobs/{job_id}/{area}/{sha}.{ext}"
+        dest = self.root / key
+        if not dest.exists():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=dest.parent)
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, dest)
+        return key, dest.stat().st_size
+
     def path(self, key: str) -> Path:
         p = (self.root / key).resolve()
         if self.root.resolve() not in p.parents:
