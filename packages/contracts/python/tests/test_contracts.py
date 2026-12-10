@@ -194,3 +194,21 @@ def test_strip_keeps_pixels_and_removes_gps():
     assert jpeg_metadata(raw)["gps"] and not jpeg_metadata(clean)["gps"]
     assert raw[raw.index(b"\xff\xda"):] == clean[clean.index(b"\xff\xda"):]
     assert strip_jpeg_metadata(clean) == clean and sniff_ok(clean, "image/jpeg") and not sniff_ok(clean, "audio/wav")
+
+
+# ---------------------------------------------------------------- milestone 4: frames
+def test_transform_golden_cases():
+    import json as _json, math as _m
+    from pathlib import Path as _P
+    from shopforge_contracts.frames import apply, det3, from_col_major, session_from_job
+    doc = _json.loads((_P(__file__).resolve().parents[4] / "fixtures/contracts/transform_cases.json").read_text())
+    pts = doc["points_job_mm"]
+    for case in doc["hand_cases"] + doc["composite_cases"]:
+        sfj = session_from_job(from_col_major(case["session_from_image"]), from_col_major(case["marker_from_job"]))
+        for k, want in case["points_session_m"].items():
+            got = apply(sfj, pts[k])
+            assert all(abs(g - w) < 1e-12 for g, w in zip(got, want)), (case["name"], k, got, want)
+        a, b = apply(sfj, pts["origin"]), apply(sfj, pts["x100"])
+        assert abs(_m.dist(a, b) - 0.1) < 1e-12                        # no 1000x error
+        r = [[sfj[i][j] * 1000 for j in range(3)] for i in range(3)]
+        assert abs(det3(r) - 1.0) < 1e-9                                 # no mirror

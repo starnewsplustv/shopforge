@@ -48,6 +48,12 @@ export type EvMeasurement = Measurement & { capture_id: string | null; anchor: A
   verified_by: string | null; verified_at: string | null; verification_note: string | null; used_in_revision: boolean; author: string };
 export type Evidence = { job_id: string; your_roles: string[]; captures: EvCapture[]; captures_in_progress: number; measurements: EvMeasurement[] };
 
+export type AlignmentCheck = { id: string; revision_number: number; device_id: string; device_model: string; user_id: string; mode: string;
+  tracking: string; sightings: number; drift_mm: number; residuals: { reference_id: string; error_mm: number }[]; status: "VERIFIED" | "UNVERIFIED" | "MANUAL";
+  reasons: string[]; observed_at: string; max_error_mm: number | null; marker_id: string; marker_version: number; time_to_acquire_ms: number | null };
+export type JobMarker = { marker_id: string; version: number; type: string; size_mm: number; placement_note: string; residual_threshold_mm: number;
+  reference_points: { id: string; label: string; job_mm: number[] }[] };
+
 export class HttpError extends Error {
   constructor(public status: number, public body: any) { super(body?.message ?? `HTTP ${status}`); }
 }
@@ -82,6 +88,7 @@ export const api = {
   evidence: (jobId: string) => call<Evidence>("GET", `/jobs/${jobId}/evidence`),
   verifyMeasurement: (jobId: string, mid: string, status: "verified" | "rejected", note = "") =>
     call<{ verification_status: string }>("POST", `/jobs/${jobId}/measurements/${encodeURIComponent(mid)}/verification`, { status, note }),
+  alignmentChecks: (jobId: string) => call<{ checks: AlignmentCheck[]; markers: JobMarker[] }>("GET", `/jobs/${jobId}/alignment-checks`),
   previewFile: (previewId: string, kind: string) =>
     call<{ url: string; filename: string; sha256: string }>("GET", `/previews/${previewId}/files/${kind}`),
 };

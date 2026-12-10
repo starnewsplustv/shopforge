@@ -49,3 +49,5 @@ button.mini { padding: 2px 6px; font-size: 11px; margin: 2px 2px 0 0; }
 .lightbox { position: fixed; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; z-index: 10; }
 .lightbox > div { background: #fff; padding: 12px; border-radius: 6px; max-height: 95vh; overflow: auto; }
 .pins-legend { list-style: none; padding: 0; font-size: 12px; columns: 2; }
+.astatus { font-size: 11px; padding: 1px 6px; border-radius: 3px; text-transform: uppercase; background: #fdecea; }
+.astatus.verified { background: #d4f0de; } .astatus.manual { background: #e2e6ec; }

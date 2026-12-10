@@ -13,5 +13,8 @@ None of these have run. They stay **pending** until they run on physical hardwar
 | CameraX photo has no GPS after strip; photo opens in the browser at full resolution | 3 | crew Android phone | pending |
 | Voice note records and plays back in the browser (m4a from the phone) | 3 | crew Android phone | pending (replay used WAV) |
 | WorkManager drains the queue after reboot with no app open | 3 | crew Android phone | pending |
-| Marker detection, overlay error at independent points, degraded tracking | 4 | crew Android phone, ARCore | pending, app not built |
+| Marker detection, overlay error at independent points, degraded tracking | 4 | crew Android phone, ARCore | pending, app not built. The gate, transforms and logging ran with SIMULATED sightings (`docs/ar-benchmark.md`) |
+| AR benchmark protocol on the real fixture: 3 distances, bright/dim, matte/reflective, moved marker, cold restarts, each crew phone model | 4 | crew phones + benchmark fixture | pending; the harness and log format exist, the numbers in `m4-ar-benchmark-SIMULATED.json` are not device data |
+| AprilTag vs ARCore augmented image repeatability in the shop | 4 | crew phone | pending (both types accepted by the API) |
+| Occlusion and clearance view with ARCore Depth on phones that support it | 4 | crew phone with Depth API | pending, not built |
 | Two users open the same job in separate AR sessions | 4 | two phones | pending |
