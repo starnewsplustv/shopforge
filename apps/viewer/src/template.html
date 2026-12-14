@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopForge model viewer</title>
+<meta name="claude:search" content="A browser 3D CAD model viewer for sheet metal and plate parts. Pick a test part, spin, zoom and pan the model with touch or mouse, edit sizes, bends and hole positions, and watch the model, flat blank and shop-rule checks update live. Dark navy workshop screen with a large 3D view and a side panel of measurements, like a lightweight CAD or sheet-metal configurator.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#071a2e;--panel:#0d2c4b;--line:#1f4a73;--ink:#f3f8fd;--mute:#a9c3db;--sky:#8fd3ff;--pink:#ff5c8a;--amber:#ffb020;--good:#8fd3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button,select,.filebtn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#10365c;cursor:pointer}
+button:hover,.filebtn:hover{border-color:var(--sky)}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--sky);color:#06213a;border-color:var(--sky);font-weight:600}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px;background:var(--deep);border-bottom:1px solid var(--line)}
+h1{margin:0;font-weight:300;font-size:clamp(26px,4vw,36px);line-height:1.05;letter-spacing:-.01em}
+h1 b{font-weight:700}
+h1 span{display:block;font-size:13px;color:var(--mute);font-weight:400;margin-top:4px}
+.grow{flex:1}
+select{font-size:16px;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;background:var(--deep)}
+.seg button{border:0;min-height:38px;background:transparent}
+.pill{display:inline-block;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600}
+.pill.good{background:rgba(143,211,255,.16);color:var(--sky)}
+.pill.warn{background:rgba(255,176,32,.18);color:var(--amber)}
+body{display:flex;flex-direction:column;height:100svh}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 410px}
+#view{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,#123a63,#0a2540 70%);touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#labels{position:absolute;inset:0;pointer-events:none}
+.dim{position:absolute;left:0;top:0;padding:2px 8px;border-radius:6px;background:rgba(7,26,46,.85);color:var(--sky);font-size:13px;font-weight:600;white-space:nowrap}
+.tl,.tr,.bl{position:absolute;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+.tl{left:12px;top:12px}.tr{right:12px;top:12px;justify-content:flex-end;max-width:60%}.bl{left:12px;bottom:12px}
+.tr button,.bl button{min-height:40px;padding:0 12px;background:rgba(7,26,46,.82);font-size:14px}
+#chip{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 14px;border-radius:10px;background:var(--pink);color:#2a0612;font-weight:600;font-size:14px;z-index:2;text-align:center}
+#banner{position:absolute;left:12px;right:12px;top:64px;padding:10px 14px;border-radius:10px;background:rgba(255,176,32,.95);color:#2b1a00;font-size:14px;font-weight:600;z-index:3}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;text-align:center;padding:20px}
+#panel{overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:4px 16px 24px}
+section{padding:14px 0;border-bottom:1px solid var(--line)}
+h2{margin:0 0 10px;font-size:18px;font-weight:700}
+h2 small{font-weight:400;color:var(--mute);font-size:14px;margin-left:6px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:0 4px}
+.f span{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.f input{width:100%;min-height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--deep);font-size:16px}
+.f input:disabled{opacity:.35}
+.f input.bad{border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,92,138,.3)}
+.f em{font-style:normal;font-size:13px;color:var(--mute);padding-bottom:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:end;margin-bottom:8px}
+.tog{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--sky)}
+.hrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:10px;margin:0 -10px 6px;border-radius:12px;border:1px solid transparent}
+.hrow.on{border-color:var(--pink);background:rgba(255,92,138,.08)}
+.hname{grid-column:1/-1;justify-self:start;min-height:36px;padding:0 10px;font-weight:600;background:transparent;border-color:transparent}
+.hbtn{grid-column:1/-1;display:flex;gap:6px}
+.hbtn button{min-height:38px;font-size:14px}
+.hbtn .locked{background:var(--sky);color:#06213a;border-color:var(--sky);font-weight:600}
+.wide{width:100%;margin-top:4px}
+.note{margin:8px 0 0;color:var(--mute);font-size:14px}
+.ok{margin:0;color:var(--sky)}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.checks li{padding:8px 10px;border-radius:9px;font-size:14px;display:flex;gap:10px}
+.checks li b{flex:none;font-size:12px;padding:2px 8px;border-radius:6px;align-self:start}
+.checks .warn{background:rgba(255,176,32,.12)}.checks .warn b{background:var(--amber);color:#2b1a00}
+.checks .bad{background:rgba(255,92,138,.14)}.checks .bad b{background:var(--pink);color:#2a0612}
+.nums{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+.nums dt{color:var(--mute)}.nums dd{margin:0;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.filebtn{display:inline-flex;align-items:center;position:relative}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+pre.json{max-height:240px;overflow:auto;background:var(--deep);padding:10px;border-radius:8px;font-size:12px}
+footer{padding:10px 16px;font-size:13px;color:var(--mute);background:var(--deep);border-top:1px solid var(--line)}
+@media(max-width:860px){
+  body{display:block;height:auto}
+  main{display:block}
+  #view{position:sticky;top:0;height:50svh;min-height:300px;z-index:5;border-bottom:1px solid var(--line)}
+  #panel{border-left:0;overflow:visible}
+  header{padding:10px 12px}
+  .tr{max-width:70%}
+  #chip{bottom:60px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1><b>ShopForge</b> model viewer<span>Lawless Welding &amp; Fabrications · test parts only</span></h1>
+  <div class="grow"></div>
+  <select id="part" aria-label="Part"><option value="pan">Drip pan 400 x 250 x 50, 2 mm</option><option value="plate">Mounting plate 300 x 140, 3 mm</option></select>
+  <span id="status" class="pill good" role="status">Checks pass</span>
+  <div class="seg" id="unit" aria-label="Units"><button data-u="mm">mm</button><button data-u="in">in</button></div>
+  <button id="undo" aria-label="Undo">Undo</button><button id="redo" aria-label="Redo">Redo</button><button id="reset">Reset</button>
+</header>
+<main>
+  <div id="view" data-testid="viewer">
+    <div id="loading">Loading the 3D viewer…</div>
+    <div id="labels"></div>
+    <div class="tl"><div class="seg" id="mode" aria-label="Shape"><button data-m="formed">Formed</button><button data-m="flat">Flat blank</button></div></div>
+    <div class="tr" id="views"><button data-v="iso">Fit</button><button data-v="top">Top</button><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="under">Under</button></div>
+    <div class="bl" id="toggles"><button data-t="edges" aria-pressed="true">Edges</button><button data-t="dims" aria-pressed="true">Sizes</button><button data-t="xray" aria-pressed="false">See-through</button></div>
+    <div id="banner" hidden></div>
+    <div id="chip" hidden></div>
+  </div>
+  <div id="panel" aria-label="Measurements"></div>
+</main>
+<footer>Drag to spin, pinch or scroll to zoom, two fingers or right-drag to pan, tap a hole to select it. Synthetic test parts from the ShopForge repo (Milestone 6 prep, Dec 10, 2026). The model is drawn in the browser from the part definition with the repo's bend math; the CAD worker on the shop server still makes the STEP, DXF and PDF.</footer>
+<script id="fixtures" type="application/json">/*FIXTURES*/</script>
+<script>/*CORE*/</script>
+<script>
+{ const t = setTimeout(() => { const l = document.getElementById("loading"); if (l) l.textContent = "The 3D library didn't load. Check the connection and reload the page."; }, 12000);
+  addEventListener("error", (e) => { const l = document.getElementById("loading"); if (l) l.textContent = "The viewer hit an error: " + (e.message || "unknown") + ". Reload to try again."; }); }
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">/*MAIN*/</script>
+</body>
+</html>
